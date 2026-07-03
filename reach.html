@@ -211,6 +211,7 @@ to{opacity:1;transform:translateY(0)}
 </style>
 </head>
 <body>
+  <script>if(localStorage.getItem('paTheme') === 'dark'){document.body.setAttribute('data-theme','dark');}</script>
   <nav class="site-nav" aria-label="Primary navigation">
     <div class="nav-inner">
       <a class="brand-mark" href="#reach" aria-label="Toggle Pencil Analytics theme" title="Click to switch light and dark mode">
@@ -219,11 +220,10 @@ to{opacity:1;transform:translateY(0)}
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">Menu <span class="chevron">⌄</span></button>
       <div class="nav-links" id="site-menu">
-        <a class="active" href="index.html#home">Who We Are</a>
-        <a href="index.html#services">Services</a>
-        <a href="index.html#insurance">Insurance</a>
-        <a href="index.html#delivery">Delivery</a>
-        <a href="reach.html" class="active">Reach Out</a>
+        <a href="index.html#home">Who We Are</a>
+        <a href="fmcg-retail.html">FMCG & Retail</a>
+        <a href="insurance.html">Insurance Support</a>
+        <a class="active" href="reach.html">Reach Out</a>
       </div>
     </div>
   </nav>
@@ -263,12 +263,25 @@ to{opacity:1;transform:translateY(0)}
     const menuToggle = document.querySelector('.menu-toggle');
     const navLinks = document.querySelectorAll('.nav-links a');
 
+    function applyStoredTheme(){
+      const savedTheme = localStorage.getItem('paTheme');
+      if(savedTheme === 'dark') body.setAttribute('data-theme','dark');
+      if(savedTheme === 'light') body.removeAttribute('data-theme');
+    }
+
     function toggleTheme(event){
       event.preventDefault();
       const isDark = body.getAttribute('data-theme') === 'dark';
-      if(isDark){ body.removeAttribute('data-theme'); }
-      else{ body.setAttribute('data-theme','dark'); }
+      if(isDark){
+        body.removeAttribute('data-theme');
+        localStorage.setItem('paTheme','light');
+      } else {
+        body.setAttribute('data-theme','dark');
+        localStorage.setItem('paTheme','dark');
+      }
     }
+
+    applyStoredTheme();
     brand.addEventListener('click', toggleTheme);
 
     menuToggle.addEventListener('click', () => {
@@ -283,11 +296,29 @@ to{opacity:1;transform:translateY(0)}
       });
     });
 
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){ entry.target.classList.add('visible'); }
+      });
+    }, {threshold:.18, rootMargin:'0px 0px -8% 0px'});
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    const explicitActive = document.querySelector('.nav-links a.active');
     const setActive = () => {
+      if(explicitActive && explicitActive.getAttribute('href').includes('.html')) return;
+      let current = 'home';
+      const y = window.scrollY + 120;
+      document.querySelectorAll('section[id]').forEach(sec => {
+        if(sec.offsetTop <= y) current = sec.id;
+      });
       navLinks.forEach(a => {
-        a.classList.toggle('active', a.getAttribute('href') === 'reach.html');
+        const href = a.getAttribute('href') || '';
+        if(href.includes('.html')) return;
+        const target = href.replace('#','');
+        a.classList.toggle('active', target === current || (current === 'about' && target === 'home'));
       });
     };
+    window.addEventListener('scroll', setActive, {passive:true});
     setActive();
   </script>
 </body>
