@@ -94,7 +94,7 @@ const tidy = () => { clearTimeout(tidying); tidying = setTimeout(() => { if (hel
 $('button', way).onclick = () => lead(at + 1);
 /* a link to a part of the page scrolls there */
 const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
-document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'), k = a ? partOf(a.getAttribute('href')) : -1; if (k < 0) return; e.preventDefault(); try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { /* a page inside another page */ } lead(k); });
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'), k = a ? partOf(a.getAttribute('href')) : -1; if (k < 0) return; e.preventDefault(); lead(k); });
 addEventListener('hashchange', () => { const k = partOf(location.hash); if (k >= 0) lead(k, true); });
 
 /* the details of a part. Its button goes to the next part, then on to the next object; scrolling closes it */
@@ -116,7 +116,10 @@ const card = (() => {
 })();
 
 addEventListener('scroll', () => { read(); tidy(); }, { passive: true }); addEventListener('resize', measure); measure();
-if (partOf(location.hash) > 0) requestAnimationFrame(() => lead(partOf(location.hash), true));
+/* the site opens on the home part, also after a reload. Only an address that names a part, such as #contact, opens there, once */
+try { history.scrollRestoration = 'manual'; } catch (x) { /* a page inside another page */ }
+const asked = partOf(location.hash); requestAnimationFrame(() => lead(Math.max(0, asked), true));
+if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* a page inside another page */ }
 dots = Dots.field($('canvas', story), {
   scenes: steps.map(s => s.dataset.dots), parts, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
