@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FMCG and retail | Pencil Analytics</title>
-<meta name="description" content="Pricing control, margin landing, promotions, stock and cash for FMCG and retail companies, connected in one system.">
+<meta name="description" content="Pricing, margin, promotions, stock, contracts and cash for FMCG and retail companies.">
 <link rel="canonical" href="https://pencilanalytics.org/fmcg-retail.html">
-<meta property="og:title" content="FMCG and retail | Pencil Analytics"><meta property="og:description" content="Pricing control, margin landing, promotions, stock and cash for FMCG and retail companies, connected in one system.">
+<meta property="og:title" content="FMCG and retail | Pencil Analytics"><meta property="og:description" content="Pricing, margin, promotions, stock, contracts and cash for FMCG and retail companies.">
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <script>try{if(localStorage.paTheme==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -17,41 +17,33 @@
 <header class="top"><div class="in">
 <button class="brand" id="brand" aria-label="Pencil Analytics. Switch between light and dark" title="Light or dark"><svg viewBox="0 0 44 78" aria-hidden="true"><rect x="2" y="20" width="11" height="28" rx="2" fill="#8fb4dc"/><rect x="16.500" y="10" width="11" height="38" rx="2" fill="#f9393e"/><rect x="31" y="0" width="11" height="48" rx="2" fill="#fea52f"/><path d="M2 51h40L30 67H14z" fill="#f0cf96"/><path d="M14 67h16l-8 11z" fill="#8fb4dc"/></svg>Pencil Analytics</button>
 <button class="open" id="open" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
-<nav class="menu" id="menu" aria-label="Main"><a href="index.html">Overview</a><a href="what-we-do.html">What we do</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html" aria-current=page>FMCG &amp; retail</a><a href="insurance.html">Insurance</a><a href="energy.html">Oil &amp; gas</a><a href="about.html">Who we are</a><a href="reach.html">Reach out</a></nav>
+<nav class="menu" id="menu" aria-label="Main"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html" aria-current=page>Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav>
 </div></header>
 <main>
-<section class="band dark hero"><div class="in golden flip"><h1>Every commercial decision, connected to margin, cash and growth</h1><p class="lead">We link pricing, promotions, stock and contracts to the P&amp;L, so retail and FMCG teams see the effect of a decision before it lands.</p></div></section>
+<section class="band open-with"><div class="in"><div class="stackg"><nav class="switch" aria-label="Industries"><a href="fmcg-retail.html" aria-current=page>FMCG and retail</a><a href="insurance.html">Insurance</a><a href="energy.html">Oil and gas</a></nav><h1>FMCG and retail</h1><p class="lead">See what a price, promotion or contract does to your profit and cash before you agree to it.</p></div><img src="assets/objects/shop.webp" width="880" height="880" alt=""></div></section>
 <section class="band"><div class="in golden">
-<div class="stackg"><h2>What would a price move do?</h2><p class="lead">Move the three sliders. The bridge shows what each one adds to gross profit or takes from it.</p>
+<div class="stackg"><h2>Test a price change</h2><p>Move the sliders. Each coin is 10 of gross profit.</p>
 <div class="slid" id="pvm">
-<label for="s-price">Price change<output for="s-price"></output><input id="s-price" type="range" min="-10" max="10" step="1" value="4"></label>
-<label for="s-cost">Cost change<output for="s-cost"></output><input id="s-cost" type="range" min="-10" max="10" step="1" value="3"></label>
-<label for="s-ela">How strongly customers react to price<output for="s-ela"></output><input id="s-ela" type="range" min="0" max="3" step="0.1" value="1.2"></label>
-</div></div>
-<div><svg class="chart" id="bridge" role="img" aria-label="Gross profit bridge from today to after the change"></svg><p class="say" id="bridgesay" aria-live="polite"></p><p class="note">Invented business: sales of 1,000 and cost of 760. Volume moves by the price change times the reaction.</p></div>
+<label for="s-price">Your price<output for="s-price"></output><input id="s-price" type="range" min="-10" max="10" step="1" value="4"></label>
+<label for="s-cost">Your cost<output for="s-cost"></output><input id="s-cost" type="range" min="-10" max="10" step="1" value="3"></label>
+<label for="s-ela">Volume lost per 1% price rise<output for="s-ela"></output><input id="s-ela" type="range" min="0" max="3" step="0.1" value="1.2"></label>
+</div><p class="say" id="pilesay" aria-live="polite"></p><p class="note">Invented business with sales of 1,000 and costs of 760.</p></div>
+<div><div class="piles" id="piles"><div class="pile"><svg viewBox="0 0 200 380" aria-hidden="true"></svg><b></b>Profit today</div><div class="pile"><svg viewBox="0 0 200 380" aria-hidden="true"></svg><b></b>After the change</div></div></div>
 </div></section>
-<section class="band canvas"><div class="in">
-<div class="head"><h2>What we help you control</h2></div>
-<div class="cols">
-<div><h3>Pricing control</h3><p>Price floors, customer terms, discounts and rebates in one governed view.</p></div>
-<div><h3>Margin landing</h3><p>Today’s margin, and where gross profit and unit margin are likely to land.</p></div>
-<div><h3>Cash flow and working capital</h3><p>Stock, payment timing and commercial terms shown by their real cash effect.</p></div>
-<div><h3>Promotions</h3><p>Plan against actual: sales, margin and whether customers came back.</p></div>
-<div><h3>Stock and GMROI</h3><p>Whether the stock you hold earns the margin it should, and which of it is ageing.</p></div>
-<div><h3>Contracts</h3><p>Commitments, support and payment terms simulated before they are signed.</p></div>
-</div></div></section>
-<section class="band"><div class="in golden">
-<div class="stackg"><h2>From commercial movement to a decision</h2><p class="lead">A sales dashboard stops at what happened. This continues to what to do.</p></div>
-<div class="path">
-<div><h3>Movement</h3><p>Sales, price, mix, promotions, stock and contracts come in.</p></div>
-<div><h3>Actuarial pricing logic</h3><p>Is the price adequate? How much can the signal be trusted? What is the downside?</p></div>
-<div><h3>Financial landing</h3><p>The effect on margin, P&amp;L, cash and return on stock.</p></div>
-<div><h3>Decision</h3><p>Push, hold, reduce, renegotiate, delay or stop.</p></div>
-</div></div></section>
-<section class="band dark"><div class="in golden flip"><h2>Let’s map your commercial decisions</h2><div><a class="btn" href="reach.html">Reach out</a></div></div></section>
+<section class="band canvas"><div class="in golden top-a">
+<h2>Where we help</h2>
+<ul class="lines">
+<li><b>Prices</b><span>Floors, customer terms, discounts and rebates on one page.</span></li>
+<li><b>Margin</b><span>Margin today, and your forecast by month.</span></li>
+<li><b>Cash</b><span>Cash held in stock and in unpaid invoices.</span></li>
+<li><b>Promotions</b><span>Planned sales and margin next to the result.</span></li>
+<li><b>Stock</b><span>Products that earn too little for the stock you hold, and products that are ageing.</span></li>
+<li><b>Contracts</b><span>The cost of discounts, support and payment terms before you sign.</span></li>
+</ul>
+</div></section>
 </main>
-<footer><div class="in"><div><b>Pencil Analytics</b><br>Visibility, optimisation, synergy.<br>Jeddah, Saudi Arabia</div>
-<nav aria-label="Footer"><a href="index.html">Overview</a><a href="what-we-do.html">What we do</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html">FMCG &amp; retail</a><a href="insurance.html">Insurance</a><a href="energy.html">Oil &amp; gas</a><a href="about.html">Who we are</a><a href="reach.html">Reach out</a></nav><div>© 2026 Pencil Analytics. All rights reserved.</div></div></footer>
+<footer><div class="in"><div><b>Pencil Analytics</b><br>Visibility, optimisation, synergy<br>Jeddah, Saudi Arabia</div><div><b>Contact</b><br><a href="mailto:pencilanalytics@outlook.com">pencilanalytics@outlook.com</a></div>
+<nav aria-label="Footer"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html">Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav><div>© 2026 Pencil Analytics. All rights reserved.</div></div></footer>
 <script src="assets/site.js"></script>
 </body>
 </html>
