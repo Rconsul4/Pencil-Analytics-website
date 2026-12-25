@@ -1,6 +1,14 @@
-Pencil Analytics Website - light start and top-left logo fixed
+Pencil Analytics website (pencilanalytics.org)
 
-Changes:
-1. Website opens in light/white mode by default.
-2. Dark mode can still be toggled by clicking the Pencil Analytics brand, but it is stored only for the current browser tab/session.
-3. The top-left Pencil Analytics logo is embedded and forced visible on every page, including the first page load.
+GitHub Pages serves the branch main: whatever is merged into main is live within minutes.
+
+To change something:
+1. Words: source/pages/ (one file per page; the first line is the title, the second the description).
+   The bar, the footer and the menu: source/layout.html and the list PAGES in source/build.py.
+   Look: assets/site.css. Movement: assets/site.js.
+2. Run: python3 source/build.py   It writes the pages into this folder.
+3. To look at the whole site as one file first: python3 source/build.py --preview draft.html
+
+The colours are those of the Hexagon System. Light is the start; pressing the logo switches to dark and is remembered.
+Home.dc.html, FMCG-Retail.dc.html, Insurance-Support.dc.html and Reach-Out.dc.html are the addresses of the site
+before December 2026 and lead to the new pages. The old pages themselves are in the history (commit 33bcebc).
