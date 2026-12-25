@@ -6,9 +6,7 @@ To change something:
 1. Words: source/pages/ (one file per page; the first line is the title, the second the description).
    The bar, the footer and the menu: source/layout.html and the list PAGES in source/build.py.
    Look: assets/site.css. Movement: assets/site.js.
-   The 3D objects: source/world.js. After a change, run the two commands at the top of source/stills.cjs: they write
-   assets/world.js and the pictures in assets/objects/. {{thing:tag}} in a page shows assets/objects/tag.webp.
-   assets/world.webp is shown instead of the 3D scene in a browser without WebGL.
+   The dots and the hollow objects they build: OBJECTS in assets/dots.js. {{dots:tag}} in a page draws the object tag.
 2. Run: python3 source/build.py   It writes the pages into this folder.
 3. To look at the whole site as one file first: python3 source/build.py --preview draft.html
 

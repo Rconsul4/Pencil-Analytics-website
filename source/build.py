@@ -4,9 +4,8 @@
     python3 source/build.py --preview FILE     the whole site as one file, to look at before it goes live
 
 Edit a page in source/pages/, the frame round every page in source/layout.html, the look in
-assets/site.css and the movement in assets/site.js. The 3D objects are in source/world.js (see source/stills.cjs). Then run this. Python 3 only, nothing to install.
+assets/site.css and the movement in assets/site.js. The hollow objects made of dots are in assets/dots.js. Then run this. Python 3 only, nothing to install.
 """
-import base64
 import re
 import sys
 from pathlib import Path
@@ -56,8 +55,8 @@ def links(current, href):
 
 
 def things(html):
-    """{{thing:tag}} becomes the picture assets/objects/tag.webp."""
-    return re.sub(r"\{\{thing:([a-z]+)\}\}", r'<img src="assets/objects/\1.webp" width="880" height="880" alt="">', html)
+    """{{dots:tag}} becomes a drawing of that object; the objects are in assets/dots.js."""
+    return re.sub(r"\{\{dots:([a-z]+)\}\}", r'<div class="dotart" data-art="\1" aria-hidden="true"><canvas></canvas></div>', html)
 
 
 def fill(**parts):
@@ -94,10 +93,10 @@ def preview(target):
     page = fill(title="New Pencil Analytics website", description=read("index")[1], canonical="",
                 menu=links("index", href), links=links(None, href), body=body)
     page = page.replace('<link rel="stylesheet" href="assets/site.css">', "<style>" + (ROOT / "assets/site.css").read_text("utf8") + "</style>")
-    page = page.replace('<script src="assets/site.js"></script>', "<script>" + (ROOT / "assets/world.js").read_text("utf8").replace("</script", "<\\/script") + "</script>\n<script>" + (ROOT / "assets/site.js").read_text("utf8") + "</script>")
+    for name in ("dots", "site"):
+        page = page.replace(f'<script src="assets/{name}.js"></script>', "<script>" + (ROOT / f"assets/{name}.js").read_text("utf8") + "</script>")
     page = re.sub(r'<link rel="(icon|canonical)"[^>]*>\n?', "", page)
-    page = re.sub(r'src="(assets/[a-z/-]+\.webp)"', lambda m: f'src="data:image/webp;base64,{base64.b64encode((ROOT / m[1]).read_bytes()).decode()}"', page)
-    page = page.replace("</title>", '</title>\n<meta name="claude:search" content="A draft of the new Pencil Analytics website, all pages in one file: a 3D front page where a pencil leads one discount request through six departments, services, the Hexagon System with panels to drag, industries, about and contact.">', 1)
+    page = page.replace("</title>", '</title>\n<meta name="claude:search" content="A draft of the new Pencil Analytics website, all pages in one file: a front page where dots build hollow objects and follow one price through profit, risk, reserve, solvency and the decision, services, the Hexagon System with panels to drag, industries, about and contact.">', 1)
     Path(target).write_text(page, "utf8")
 
 

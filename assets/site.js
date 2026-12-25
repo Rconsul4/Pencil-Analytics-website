@@ -57,54 +57,58 @@ if (pages.length) {
   addEventListener('hashchange', go); go();
 }
 
-/* the front page: scrolling leads one request through six departments. Every figure is worked out here from the example */
+/* start a drawing when its page is first seen, so a hidden page costs nothing */
+const whenSeen = (el, start) => { const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '200px' }); o.observe(el); };
+const wide = matchMedia('(min-width:821px)');
+
+/* the front page: scrolling leads one price from the tag to the decision. Every figure is worked out here from the example */
 const follow = $('#follow');
 if (follow) {
-  const X = { price: 100, cost: 80, usual: 1000, floor: 92, stock: 1600, limit: 150000 };
+  const X = { price: 100, cost: 80, usual: 1000, floor: 92, fail: .02, lost: .6, capital: 90000 };
   const ASK = [[3, 100], [6, 500], [10, 800]]; /* discount in %, extra units the customer then buys */
   const n = v => Math.round(v).toLocaleString('en-US'), steps = $$('.step', follow), stops = $$('.stops button', follow), put = (k, text, bad) => { const el = $(`[data-say=${k}]`, follow); el.textContent = text; el.classList.toggle('bad', !!bad); };
-  let world, price = '94', yes = true, at = -1;
+  const work = (off, extra) => { const p = X.price * (1 - off / 100), units = X.usual + extra, owed = p * units, bad = owed * X.lost, mean = bad * X.fail, profit = (p - X.cost) * units; return { p, units, bad, mean, profit, net: profit - mean }; };
+  const scenes = [['pencil'], ['tag'], ['coins'], ['losses'], ['safe'], ['scales'], ['contract'], ['comb', { names: ['Pricing', 'Sales', 'Supply', 'Finance', 'Risk', 'Actuarial', 'Management'] }]];
+  let dots, pos = 0, at = -1;
   const ask = k => {
-    const [off, extra] = ASK[k], p = X.price * (1 - off / 100), units = X.usual + extra, left = X.stock - units, now = (X.price - X.cost) * X.usual, then = (p - X.cost) * units, owed = p * units;
-    const why = [p < X.floor && 'the price is under your floor', left < 0 && 'the stock runs out', then < now && 'the profit falls', owed > X.limit && 'the customer passes the credit limit'].filter(Boolean);
-    put('pricing', `The price drops to ${n(p)}. Your floor is ${X.floor}.`, p < X.floor);
-    put('sales', `The customer orders ${n(units)} units. The usual order is ${n(X.usual)}.`);
-    put('supply', left < 0 ? `You have ${n(X.stock)} units. ${n(-left)} are missing.` : `You have ${n(X.stock)} units, enough for the order.`, left < 0);
-    put('finance', then < now ? `Profit falls from ${n(now)} to ${n(then)}.` : `Profit rises from ${n(now)} to ${n(then)}.`, then < now);
-    put('risk', `The customer would owe ${n(owed)}. The credit limit is ${n(X.limit)}.`, owed > X.limit);
-    yes = !why.length; put('management', yes ? 'Yes. The order earns more and passes no limit.' : `No: ${why.length > 1 ? why.slice(0, -1).join(', ') + ' and ' + why.at(-1) : why[0]}.`, !yes);
-    price = n(p); world?.answer(price, yes);
+    const w = work(...ASK[k]), u = work(0, 0), low = w.p < X.floor, less = w.net < u.net, over = w.bad > X.capital, why = [low && 'the price is under your floor', less && 'you earn less than today', over && 'the bad case is larger than your capital'].filter(Boolean), yes = !why.length;
+    put('price', low ? `${n(w.p)} is under your floor of ${X.floor}.` : `${n(w.p)} stays above your floor of ${X.floor}.`, low);
+    put('profit', `${n(w.units)} units earn ${n(w.profit)}. Today you earn ${n(u.profit)}.`, w.profit < u.profit);
+    put('risk', `The average loss is ${n(w.mean)}. In the bad case you lose ${n(w.bad)}.`);
+    put('reserve', `Set aside ${n(w.mean)}, so ${n(w.net)} of the profit is left.`);
+    put('solvency', over ? `No. You hold ${n(X.capital)} and the bad case takes ${n(w.bad)}.` : `Yes. You hold ${n(X.capital)} and the bad case takes ${n(w.bad)}.`, over);
+    put('decision', yes ? `Yes. You earn ${n(w.net)} after the reserve, against ${n(u.net)} today.` : `No: ${why.length > 1 ? why.slice(0, -1).join(', ') + ' and ' + why.at(-1) : why[0]}.`, !yes);
+    const data = [, { price: w.p, cost: X.cost, floor: X.floor }, { a: u.profit / 1000, b: Math.round(w.profit / 1000), names: [`Today ${n(u.profit)}`, `This order ${n(w.profit)}`] }, { mean: n(w.mean), bad: n(w.bad) }, { level: w.mean / 3200, text: `Reserve ${n(w.mean)}` }, { have: X.capital / 1000, lose: w.bad / 1000, names: [`Capital ${n(X.capital)}`, `Bad case ${n(w.bad)}`] }, { yes, text: yes ? 'Approved' : 'Declined' }];
+    data.forEach((d, i) => { if (!d) return; scenes[i][1] = d; dots?.set(i, d); });
   };
   choice('#askseg', ask);
-  const length = () => (follow.offsetHeight - innerHeight + 68) / 7;
+  const LAST = scenes.length - 1, length = () => (follow.offsetHeight - innerHeight + 68) / LAST;
   const read = () => {
     if (!follow.offsetHeight) return;
-    const v = Math.min(7, Math.max(0, (68 - follow.getBoundingClientRect().top) / length())), i = Math.round(v);
-    world?.go(calm.matches ? i : v, calm.matches);
-    if (i !== at) { at = i; steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); }); stops.forEach((b, k) => k === i - 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')); }
+    pos = Math.min(LAST, Math.max(0, (68 - follow.getBoundingClientRect().top) / length())); const i = Math.round(pos); dots?.wake();
+    if (i !== at) { at = i; steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); }); stops.forEach((b, k) => { b.classList.toggle('past', k < i - 1); k === i - 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); }
   };
   const lead = i => scrollTo({ top: scrollY + follow.getBoundingClientRect().top - 68 + i * length() + 1, behavior: calm.matches ? 'auto' : 'smooth' });
   stops.forEach((b, i) => b.onclick = () => lead(i + 1));
   $$('[data-lead]', follow).forEach(b => b.onclick = () => lead(+b.dataset.lead));
-  addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); new ResizeObserver(read).observe(follow);
-  const start = () => {
-    const c = $('canvas', follow);
-    try { world = PA.world(c); } catch (e) { c.remove(); $('.poster', follow).hidden = false; return; }
-    world.answer(price, yes); at = -1; read();
-    c.onclick = e => { const i = world.hit(e.clientX, e.clientY); if (i >= 0) lead(i + 1); };
-    c.onpointermove = e => { if (e.pointerType === 'mouse') c.style.cursor = world.hit(e.clientX, e.clientY) >= 0 ? 'pointer' : ''; };
-  };
-  read();
-  if (window.PA) start(); else { const s = document.createElement('script'); s.src = 'assets/world.js'; s.onload = start; s.onerror = () => { $('.poster', follow).hidden = false; }; document.head.append(s); }
+  addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); new ResizeObserver(read).observe(follow); read();
+  whenSeen(follow, () => { dots = Dots.field($('canvas', follow), { scenes,
+    where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
+    place: (W, H) => wide.matches ? { x: W * .68, y: (H - 60) / 2, s: Math.min(W * .46 / 100, (H - 90) / 112) } : { x: W / 2, y: H * .27, s: Math.min(W / 122, H * .5 / 112) } }); });
 }
 
-/* services: point at a word, see the thing */
-const shelf = $('.shelf');
-if (shelf) {
-  const as = $$('a', shelf), box = $('.thing', shelf); box.innerHTML = as.map(a => `<img alt="" src="${$('img', a).getAttribute('src')}">`).join('');
-  const pick = i => [as, [...box.children]].forEach(l => l.forEach((x, k) => x.classList.toggle('on', k === i)));
-  as.forEach((a, i) => { a.onpointerenter = a.onfocus = () => pick(i); }); pick(0);
-}
+/* services: the dots build the one you point at, open or scroll to */
+$$('.shelf').forEach(shelf => {
+  const rows = $$('[data-art]', shelf); let show, now = 0;
+  const pick = i => { now = i; rows.forEach((x, k) => x.classList.toggle('on', k === i)); show?.go(i); };
+  rows.forEach((a, i) => { a.addEventListener('pointerenter', e => e.pointerType === 'mouse' && pick(i)); a.addEventListener('focusin', () => pick(i)); a.addEventListener('toggle', () => a.open && pick(i)); });
+  addEventListener('scroll', () => { if (wide.matches || !shelf.offsetHeight) return; const line = innerHeight * .56, near = rows.map(r => { const b = r.getBoundingClientRect(); return Math.abs(Math.min(b.bottom, Math.max(b.top, line)) - line); }), i = near.indexOf(Math.min(...near)); if (i !== now) pick(i); }, { passive: true });
+  pick(0); whenSeen(shelf, () => { show = Dots.show($('canvas', shelf), rows.map(r => [r.dataset.art, r.dataset.art === 'coins' ? { a: 12, b: 18 } : undefined])); show.go(now); });
+});
+const art = new Map();
+$$('.dotart').forEach(el => whenSeen(el, () => { const s = Dots.show($('canvas', el), [[el.dataset.art, art.get(el)]]); art.set(el, s); }));
+/* new data for a drawing, also when it has not started yet */
+const redraw = (el, data) => { const s = art.get(el); s?.set ? s.set(0, data) : art.set(el, data); };
 
 /* a service opened from another page */
 const openService = id => { const d = document.getElementById(id); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'center' }); } };
@@ -125,19 +129,14 @@ if ($('#lang')) {
   choice('#langseg', i => { $('#lang').innerHTML = W.map(r => `<div><dt>${r[0]}</dt><dd>${r[i + 1]}</dd></div>`).join(''); });
 }
 
-/* profit as two piles of coins: every coin is 10 */
+/* a price change: profit as two piles of coins, every coin is 10 */
 const piles = $('#piles');
 if (piles) {
-  const ids = ['#s-price', '#s-cost', '#s-ela'].map(i => $(i)), sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), MAX = 48;
-  const coin = i => { const y = 352 - (i % 16) * 20.5, x = 100 + (Math.floor(i / 16) - 1) * 66 + Math.sin(i * 5) * 2; return `<g data-i="${i}"><path d="M${x - 31} ${y}v13a31 11 0 0 0 62 0v-13" fill="#d8871b"/><ellipse cx="${x}" cy="${y}" rx="31" ry="11" fill="#fea52f"/><ellipse cx="${x}" cy="${y}" rx="22" ry="7.5" fill="#ffc163"/></g>`; };
-  /* the middle pile fills first, then left, then right */
-  const all = Array.from({ length: MAX }, (_, i) => coin(i < 16 ? i + 16 : i < 32 ? i - 16 : i)).join('');
-  $$('svg', piles).forEach(s => { s.innerHTML = all; });
-  const fill = (el, v) => { $('b', el).textContent = Math.round(v); $$('g', el).forEach((g, i) => { const on = i < Math.round(v / 10); g.style.opacity = +on; g.style.transform = on ? '' : 'translateY(-60px)'; }); };
+  const ids = ['#s-price', '#s-cost', '#s-ela'].map(i => $(i)), sign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
   const draw = () => {
     const [p, c, e] = ids.map(i => +i.value), S = 1000, K = 760, was = S - K, vol = Math.max(-1, -e * p / 100), now = (S * (1 + p / 100) - K * (1 + c / 100)) * (1 + vol);
     $('output[for=s-price]').textContent = sign(p) + '%'; $('output[for=s-cost]').textContent = sign(c) + '%'; $('output[for=s-ela]').textContent = e.toFixed(1) + '%';
-    const [a, b] = $$('.pile', piles); fill(a, was); fill(b, now); $('b', b).style.color = now < was ? 'var(--red)' : '';
+    redraw(piles, { a: was / 10, b: Math.max(0, Math.round(now / 10)), names: [`Today ${was}`, `After ${Math.round(now)}`.replace('-', '−')] });
     const d = Math.round(now) - was, sold = Math.abs(vol * 100).toFixed(1);
     $('#pilesay').textContent = (d ? `Profit ${d > 0 ? 'rises' : 'falls'} by ${Math.abs(d)}` : 'Profit stays the same') + (vol ? `, and you sell ${sold}% ${vol < 0 ? 'less' : 'more'}.` : '.');
   };
@@ -163,16 +162,14 @@ if (tri) {
   $('#tribtn').onclick = () => { on = !on; draw(); }; draw();
 }
 
-/* a late price: the margin left in each month, as the oil left in a barrel */
-const months = $('#months');
-if (months) {
+/* a late price: the margin left over the year is the oil left in the barrel */
+const margin = $('#margin');
+if (margin) {
   const cost = [60, 60, 61, 64, 68, 72, 75, 77, 78, 78, 78, 78], M = 20, s = $('#s-lag');
-  months.innerHTML = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map((m, i) => `<div><svg viewBox="0 0 80 104" aria-hidden="true"><clipPath id="b${i}"><rect x="6" y="6" width="68" height="92" rx="9"/></clipPath><rect x="6" y="6" width="68" height="92" rx="9" fill="var(--surface)"/><g clip-path="url(#b${i})"><rect class="oil" x="0" y="6" width="80" height="96" fill="var(--amber)"/></g><g fill="none" stroke="var(--navy)" stroke-width="4"><rect x="6" y="6" width="68" height="92" rx="9"/><path d="M3 36h74M3 68h74"/></g></svg>${m}</div>`).join('');
-  const oil = $$('.oil', months);
   const draw = () => {
-    const d = +s.value, left = cost.map((c, i) => Math.max(0, (cost[Math.max(0, i - d)] + M - c) / M)), lost = 1 - left.reduce((a, b) => a + b) / 12;
-    oil.forEach((o, i) => { o.style.transform = `translateY(${(1 - left[i]) * 92}px)`; });
-    $('output[for=s-lag]').textContent = d || 'None'; $('#lagsay').textContent = lost ? `You lose ${Math.round(lost * 100)}% of the year’s margin.` : 'You keep the full margin.';
+    const d = +s.value, kept = cost.reduce((t, c, i) => t + cost[Math.max(0, i - d)] + M - c, 0) / (M * 12);
+    redraw(margin, { level: kept, text: `${Math.round(kept * 100)}% kept` });
+    $('output[for=s-lag]').textContent = d || 'None'; $('#lagsay').textContent = kept < 1 ? `You lose ${Math.round((1 - kept) * 100)}% of the year’s margin.` : 'You keep the full margin.';
   };
   s.oninput = draw; draw();
 }
