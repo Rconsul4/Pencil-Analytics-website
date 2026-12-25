@@ -1,0 +1,127 @@
+/* Pencil Analytics website: the movement. Plain JavaScript, nothing to install. Every part starts only where its element exists. */
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const root = document.documentElement;
+
+/* light and dark: a circle that opens from the logo */
+$('#brand').onclick = () => {
+  const flip = () => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.paTheme = dark ? 'dark' : 'light'; } catch (e) { /* private window: not remembered */ }
+  };
+  if (!document.startViewTransition || calm.matches) return flip();
+  const b = $('#brand svg').getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  document.startViewTransition(flip).ready.then(() => root.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)`] },
+    { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+};
+
+/* a mark that slides under the chosen one, and under the one pointed at in the menu */
+function slide(box, current) {
+  const mark = document.createElement('span');
+  mark.className = 'mark';
+  box.prepend(mark);
+  const to = (el, glide = true) => { mark.style.transition = glide ? '' : 'none'; mark.hidden = !el; if (el) { mark.style.width = el.offsetWidth + 'px'; mark.style.transform = `translateX(${el.offsetLeft}px)`; } };
+  const back = () => to(current());
+  const place = new ResizeObserver(() => to(current(), false));
+  [box, ...box.children].forEach(el => place.observe(el));
+  return { to, back };
+}
+const menu = $('#menu'), open = $('#open');
+const menuMark = slide(menu, () => $('[aria-current]', menu));
+$$('a', menu).forEach(a => a.onpointerenter = () => menuMark.to(a));
+menu.onpointerleave = menuMark.back;
+const show = on => { menu.classList.toggle('show', on); open.setAttribute('aria-expanded', on); };
+open.onclick = () => show(!menu.classList.contains('show'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('show')) { show(false); open.focus(); } });
+document.addEventListener('click', e => { if (!e.target.closest('.top') || e.target.closest('#menu a')) show(false); });
+
+/* one scroll from start to end: the dots go from object to object and the words follow */
+const story = $('#story'), scene = $('.scene', story), steps = $$('.step', story), way = $('.way', story), links = $$('a', menu), LAST = steps.length - 1, BAR = 68;
+const wide = matchMedia('(min-width:821px)');
+steps.forEach(s => { const h = $('h1,h2', s), text = h.textContent; h.setAttribute('aria-label', text); h.innerHTML = text.split(' ').map((w, n) => `<i aria-hidden="true" style="--n:${n}">${w}</i>`).join(' '); });
+const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent })));
+let pos = 0, at = -1, dots, words;
+/* where the words of the part on screen stand, so no dots run through them */
+const place = () => { const s = scene.getBoundingClientRect(), k = [...steps[at].children].map(e => e.getBoundingClientRect()).filter(r => r.width), shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f; words = [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - s.top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - s.top - shift + 8]; };
+const length = () => innerHeight * (wide.matches ? .95 : .85);
+/* the places where the page stands still: one for each object, and the end of the page */
+const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : story.offsetTop - BAR + k * length(), near = () => scrollY > (stop(LAST) + stop(END)) / 2 ? END : Math.min(LAST, Math.max(0, Math.round((scrollY - stop(0)) / length())));
+const measure = () => { const k = near(), first = at < 0; story.style.height = innerHeight - BAR + LAST * length() + 'px'; at = -1; if (!first && !gliding && k) scrollTo({ top: stop(k), behavior: 'instant' }); read(); };
+function read() {
+  pos = Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); way.style.setProperty('--at', pos / LAST);
+  const i = Math.round(pos); if (i === at) return; if (at >= 0) card.close(); at = i;
+  steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
+  const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
+  let here; links.forEach(a => { if (steps.findIndex(s => '#' + s.id === a.getAttribute('href')) <= i) here = a; }); links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
+}
+
+/* one gesture, one object: a wheel, a trackpad, a finger or a key moves exactly one object on, however hard it was,
+   and the next gesture counts once that object stands */
+let gliding = 0, goal = 0, arrived = 0, tidying = 0, finger = null, touching = false;
+const lead = (k, jump) => {
+  goal = k = Math.min(END, Math.max(0, k)); cancelAnimationFrame(gliding); gliding = 0; card.close();
+  const from = scrollY, far = stop(k) - from, time = Math.min(1900, 850 + Math.abs(far) / length() * 90), land = () => { gliding = 0; arrived = performance.now(); }; let t0 = 0;
+  if (jump || calm.matches || Math.abs(far) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
+  const go = t => { t0 ||= t; const u = Math.min(1, (t - t0) / time); scrollTo({ top: from + far * u * u * (3 - 2 * u), behavior: 'instant' }); if (u < 1) gliding = requestAnimationFrame(go); else land(); };
+  gliding = requestAnimationFrame(go);
+};
+const forming = () => gliding || performance.now() < arrived + 350, step = d => forming() || lead(near() + d), held = () => (window.visualViewport?.scale ?? 1) < 1.02;
+const own = e => { const c = e.target.closest?.('.detail,.menu.show'); return c && c.scrollHeight > c.clientHeight + 2; };
+let lastT = 0, lastD = 0, sum = 0;
+addEventListener('wheel', e => {
+  if (!held() || own(e) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
+  const d = e.deltaY * [1, 33, innerHeight][e.deltaMode], size = Math.abs(d), pause = e.timeStamp - lastT > 170, grew = size > lastD * 1.5 + 8; lastT = e.timeStamp; lastD = size;
+  if (forming()) return;
+  if (pause || grew) sum = 0; else if (!sum && !(performance.now() > arrived + 900 && size >= 60)) return; /* a trackpad runs on after the hand has left it */
+  if (sum * d < 0) sum = 0; sum += d; if (Math.abs(sum) >= 10) { sum = 0; step(Math.sign(d)); }
+}, { passive: false });
+addEventListener('touchstart', e => { touching = true; finger = e.touches.length === 1 && held() && !own(e) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+addEventListener('touchmove', e => {
+  if (!finger || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); const dx = e.touches[0].clientX - finger[0], dy = e.touches[0].clientY - finger[1];
+  if (Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) { finger = [0, NaN]; step(-Math.sign(dy)); }
+}, { passive: false });
+for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) { touching = false; finger = null; tidy(); } });
+addEventListener('keydown', e => {
+  if (!held() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('button,a')) return;
+  const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key], to = e.key === 'Home' ? 0 : e.key === 'End' ? LAST : by && (gliding ? goal : near()) + by;
+  if (to === undefined) return; e.preventDefault(); if (!e.repeat || !forming()) lead(to);
+});
+/* a dragged scroll bar may stop between two objects: go on to the nearest one */
+const tidy = () => { clearTimeout(tidying); tidying = setTimeout(() => { if (held() && !touching && !gliding && Math.abs(scrollY - stop(near())) > 3) lead(near()); }, 260); };
+$('button', way).onclick = () => lead(at + 1);
+/* a link to a part of the page scrolls there */
+const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'), k = a ? partOf(a.getAttribute('href')) : -1; if (k < 0) return; e.preventDefault(); try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { /* a page inside another page */ } lead(k); });
+addEventListener('hashchange', () => { const k = partOf(location.hash); if (k >= 0) lead(k, true); });
+
+/* the details of a part. Its button goes to the next part, then on to the next object; scrolling closes it */
+const card = (() => {
+  const el = scene.appendChild(document.createElement('div')); let on = -1, back;
+  el.className = 'detail'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'part');
+  el.innerHTML = '<button class="shut" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><p class="of"></p><h3 id="part" tabindex="-1"></h3><p class="more"></p><button class="next"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>';
+  const [shut, of, name, more, next] = el.children;
+  const close = refocus => { if (on < 0) return; on = -1; el.classList.remove('show', 'turn'); scene.classList.remove('reading'); dots.keep(0); if (refocus === true) dots.label(back)?.focus({ preventScroll: true }); };
+  const open = (n, keys) => {
+    if (on === n) return close(); const all = parts[at], turn = on >= 0, after = steps[at + 1]; on = back = n;
+    of.textContent = `${steps[at].dataset.name}, ${n + 1} of ${all.length}`; name.textContent = all[n].name; more.textContent = all[n].more;
+    const last = n === all.length - 1; next.hidden = last && !after; next.classList.toggle('down', last); next.firstChild.textContent = last ? after && 'Go on: ' + after.dataset.name : 'Next: ' + all[n + 1].name;
+    next.onclick = e => { e.stopPropagation(); last ? lead(at + 1) : open(n + 1, e.detail === 0); };
+    dots.keep(n + 1); el.classList.remove('turn'); if (turn) { void el.offsetWidth; el.classList.add('turn'); } el.classList.add('show'); scene.classList.add('reading'); el.scrollTop = 0; if (keys) name.focus({ preventScroll: true });
+  };
+  shut.onclick = () => close(true); el.onclick = e => e.stopPropagation(); document.addEventListener('click', () => close()); document.addEventListener('keydown', e => e.key === 'Escape' && close(true));
+  return { open, close };
+})();
+
+addEventListener('scroll', () => { read(); tidy(); }, { passive: true }); addEventListener('resize', measure); measure();
+if (partOf(location.hash) > 0) requestAnimationFrame(() => lead(partOf(location.hash), true));
+dots = Dots.field($('canvas', story), {
+  scenes: steps.map(s => s.dataset.dots), parts, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
+  where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
+  place: (W, H) => wide.matches ? { x: W * .69, y: (H - 70) / 2, s: Math.min(W * .45 / 100, (H - 120) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true },
+});
+
+$('#copy').onclick = () => { const b = $('#copy'); navigator.clipboard.writeText('pencilanalytics@outlook.com').then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the address above'; }); };
+}
