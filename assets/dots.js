@@ -279,9 +279,10 @@ function brush(canvas, N) {
 }
 
 /* scenes: names of objects. parts: for each scene its [{ name, line }]. where() says which two scenes are on and how far between them.
-   place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part. */
-function field(canvas, { scenes, parts, where, place, stream, words: text, opened }) {
-  const small = innerWidth < 700, N = small ? 2600 : 4200, M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
+   place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part,
+   fine above 1 gives more and smaller dots. */
+function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1 }) {
+  const small = innerWidth < 700, N = Math.round((small ? 2600 : 4200) * fine), M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
   const ready = [], made = k => ready[k] ||= build(scenes[k], N), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
   const put = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), words = box.insertBefore(put('div', 'words'), canvas.nextSibling), line = words.appendChild(put('p', 'said')); line.setAttribute('aria-hidden', 'true');
@@ -379,5 +380,5 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   return { wake, keep, label: n => labels[n]?.el };
 }
 
-return { field, OBJECTS };
+return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, colours: { NAVY, BLUE, PALE, RED, AMBER } };
 })();
