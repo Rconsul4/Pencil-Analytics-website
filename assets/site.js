@@ -43,7 +43,6 @@ const story = $('#story'), scene = $('.scene', story), steps = $$('.step', story
 const wide = matchMedia('(min-width:821px)');
 steps.forEach(s => { const h = $('h1,h2', s), text = h.textContent; h.setAttribute('aria-label', text); h.innerHTML = text.split(' ').map((w, n) => `<i aria-hidden="true" style="--n:${n}">${w}</i>`).join(' '); });
 const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent })));
-const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
 let pos = 0, at = -1, dots, words;
 /* where the words of the part on screen stand, so no dots run through them */
 const place = () => { const s = scene.getBoundingClientRect(), k = [...steps[at].children].map(e => e.getBoundingClientRect()).filter(r => r.width), shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f; words = [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - s.top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - s.top - shift + 8]; };
@@ -56,7 +55,7 @@ function read() {
   const i = Math.round(pos); if (i === at) return; if (at >= 0) card.close(); at = i;
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
   const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
-  let here; links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
+  let here; links.forEach(a => { if (steps.findIndex(s => '#' + s.id === a.getAttribute('href')) <= i) here = a; }); links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
 }
 
 /* one gesture, one object: a wheel, a trackpad, a finger or a key moves exactly one object on, however hard it was,
@@ -94,6 +93,7 @@ addEventListener('keydown', e => {
 const tidy = () => { clearTimeout(tidying); tidying = setTimeout(() => { if (held() && !touching && !gliding && Math.abs(scrollY - stop(near())) > 3) lead(near()); }, 260); };
 $('button', way).onclick = () => lead(at + 1);
 /* a link to a part of the page scrolls there */
+const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'), k = a ? partOf(a.getAttribute('href')) : -1; if (k < 0) return; e.preventDefault(); lead(k); });
 addEventListener('hashchange', () => { const k = partOf(location.hash); if (k >= 0) lead(k, true); });
 
@@ -121,10 +121,10 @@ try { history.scrollRestoration = 'manual'; } catch (x) { /* a page inside anoth
 const asked = partOf(location.hash); requestAnimationFrame(() => lead(Math.max(0, asked), true));
 if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* a page inside another page */ }
 dots = Dots.field($('canvas', story), {
-  scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
+  scenes: steps.map(s => s.dataset.dots), parts, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
   place: (W, H) => wide.matches ? { x: W * .69, y: (H - 70) / 2, s: Math.min(W * .45 / 100, (H - 120) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true },
 });
 
-if ($('#copy')) $('#copy').onclick = () => { const b = $('#copy'); navigator.clipboard.writeText('pencilanalytics@outlook.com').then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the address above'; }); };
+$('#copy').onclick = () => { const b = $('#copy'); navigator.clipboard.writeText('pencilanalytics@outlook.com').then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the address above'; }); };
 }
