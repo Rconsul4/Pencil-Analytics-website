@@ -20,12 +20,12 @@
 <nav class="menu" id="menu" aria-label="Main"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html" aria-current=page>Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav>
 </div></header>
 <main>
-<section class="band open-with"><div class="in"><div class="stackg"><nav class="switch" aria-label="Industries"><a href="fmcg-retail.html">FMCG and retail</a><a href="insurance.html">Insurance</a><a href="energy.html" aria-current=page>Oil and gas</a></nav><h1>Oil and gas</h1><p class="lead">Pricing for oil, gas and lubricants companies that sell in several countries.</p></div><img src="assets/objects/barrels.webp" width="880" height="880" alt=""></div></section>
+<section class="band open-with"><div class="in"><div class="stackg"><nav class="switch" aria-label="Industries"><a href="fmcg-retail.html">FMCG and retail</a><a href="insurance.html">Insurance</a><a href="energy.html" aria-current=page>Oil and gas</a></nav><h1>Oil and gas</h1><p class="lead">Pricing for oil, gas and lubricants companies that sell in several countries.</p></div><div class="dotart" data-art="barrel" aria-hidden="true"><canvas></canvas></div></div></section>
 <section class="band"><div class="in golden">
-<div class="stackg"><h2>See the cost of a late price change</h2><p>Your base cost rises in March. Choose how many months pass before your price follows. A full barrel is a month with its full margin.</p>
+<div class="stackg"><h2>See the cost of a late price change</h2><p>Your base cost rises in March. Choose how many months pass before your price follows. The barrel shows how much of the year’s margin you keep.</p>
 <div class="slid"><label for="s-lag">Months of delay<output for="s-lag"></output><input id="s-lag" type="range" min="0" max="5" step="1" value="3"></label></div>
 <p class="say" id="lagsay" aria-live="polite"></p><p class="note">Invented price and cost per litre.</p></div>
-<div><div class="months" id="months" role="img" aria-label="Margin left in each month, drawn as oil in twelve barrels"></div></div>
+<div class="dotart" id="margin" data-art="barrel" aria-hidden="true"><canvas></canvas></div>
 </div></section>
 <section class="band canvas"><div class="in golden top-a">
 <div class="stackg"><h2>Prices for each stage of the market</h2><p>A country where you are new needs other limits than one where you lead.</p></div>
@@ -48,6 +48,7 @@
 </main>
 <footer><div class="in"><div><b>Pencil Analytics</b><br>Visibility, optimisation, synergy<br>Jeddah, Saudi Arabia</div><div><b>Contact</b><br><a href="mailto:pencilanalytics@outlook.com">pencilanalytics@outlook.com</a></div>
 <nav aria-label="Footer"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html">Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav><div>© 2026 Pencil Analytics. All rights reserved.</div></div></footer>
+<script src="assets/dots.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@
 <nav class="menu" id="menu" aria-label="Main"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html" aria-current=page>Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav>
 </div></header>
 <main>
-<section class="band open-with"><div class="in"><div class="stackg"><nav class="switch" aria-label="Industries"><a href="fmcg-retail.html" aria-current=page>FMCG and retail</a><a href="insurance.html">Insurance</a><a href="energy.html">Oil and gas</a></nav><h1>FMCG and retail</h1><p class="lead">See what a price, promotion or contract does to your profit and cash before you agree to it.</p></div><img src="assets/objects/shop.webp" width="880" height="880" alt=""></div></section>
+<section class="band open-with"><div class="in"><div class="stackg"><nav class="switch" aria-label="Industries"><a href="fmcg-retail.html" aria-current=page>FMCG and retail</a><a href="insurance.html">Insurance</a><a href="energy.html">Oil and gas</a></nav><h1>FMCG and retail</h1><p class="lead">See what a price, promotion or contract does to your profit and cash before you agree to it.</p></div><div class="dotart" data-art="products" aria-hidden="true"><canvas></canvas></div></div></section>
 <section class="band"><div class="in golden">
 <div class="stackg"><h2>Test a price change</h2><p>Move the sliders. Each coin is 10 of gross profit.</p>
 <div class="slid" id="pvm">
@@ -28,7 +28,7 @@
 <label for="s-cost">Your cost<output for="s-cost"></output><input id="s-cost" type="range" min="-10" max="10" step="1" value="3"></label>
 <label for="s-ela">Volume lost per 1% price rise<output for="s-ela"></output><input id="s-ela" type="range" min="0" max="3" step="0.1" value="1.2"></label>
 </div><p class="say" id="pilesay" aria-live="polite"></p><p class="note">Invented business with sales of 1,000 and costs of 760.</p></div>
-<div><div class="piles" id="piles"><div class="pile"><svg viewBox="0 0 200 380" aria-hidden="true"></svg><b></b>Profit today</div><div class="pile"><svg viewBox="0 0 200 380" aria-hidden="true"></svg><b></b>After the change</div></div></div>
+<div class="dotart" id="piles" data-art="coins" aria-hidden="true"><canvas></canvas></div>
 </div></section>
 <section class="band canvas"><div class="in golden top-a">
 <h2>Where we help</h2>
@@ -44,6 +44,7 @@
 </main>
 <footer><div class="in"><div><b>Pencil Analytics</b><br>Visibility, optimisation, synergy<br>Jeddah, Saudi Arabia</div><div><b>Contact</b><br><a href="mailto:pencilanalytics@outlook.com">pencilanalytics@outlook.com</a></div>
 <nav aria-label="Footer"><a href="index.html">Home</a><a href="what-we-do.html">Services</a><a href="hexagon.html">Hexagon System</a><a href="fmcg-retail.html">Industries</a><a href="about.html">About</a><a href="reach.html">Contact</a></nav><div>© 2026 Pencil Analytics. All rights reserved.</div></div></footer>
+<script src="assets/dots.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>
