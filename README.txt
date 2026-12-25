@@ -14,5 +14,5 @@ To change something:
 3. To look at the site as one file first: python3 source/build.py --preview draft.html
 
 The colours are those of the Hexagon System. Light is the start; pressing the logo switches to dark and is remembered.
-Home.dc.html, FMCG-Retail.dc.html, Insurance-Support.dc.html and Reach-Out.dc.html are the addresses of the site
+The other .html files in this folder (Home.dc.html, reach.html and so on) are the addresses of the site
 before December 2026 and lead to the new page. The old pages themselves are in the history (commit 33bcebc).

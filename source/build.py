@@ -18,6 +18,9 @@ MOVED = {
     "FMCG-Retail.dc.html": "#industries",
     "Insurance-Support.dc.html": "#industries",
     "Reach-Out.dc.html": "#contact",
+    "fmcg-retail.html": "#industries",
+    "insurance.html": "#industries",
+    "reach.html": "#contact",
 }
 
 
