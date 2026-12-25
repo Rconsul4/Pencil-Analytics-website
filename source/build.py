@@ -4,24 +4,25 @@
     python3 source/build.py --preview FILE     the whole site as one file, to look at before it goes live
 
 Edit a page in source/pages/, the frame round every page in source/layout.html, the look in
-assets/site.css and the movement in assets/site.js. Then run this. Python 3 only, nothing to install.
+assets/site.css and the movement in assets/site.js. The 3D objects are in source/world.js (see source/stills.cjs). Then run this. Python 3 only, nothing to install.
 """
+import base64
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "source"
-# file, name in the menu
+# file, name in the menu; a page without a name belongs to the menu entry before it
 PAGES = [
-    ("index", "Overview"),
-    ("what-we-do", "What we do"),
+    ("index", "Home"),
+    ("what-we-do", "Services"),
     ("hexagon", "Hexagon System"),
-    ("fmcg-retail", "FMCG & retail"),
-    ("insurance", "Insurance"),
-    ("energy", "Oil & gas"),
-    ("about", "Who we are"),
-    ("reach", "Reach out"),
+    ("fmcg-retail", "Industries"),
+    ("insurance", None),
+    ("energy", None),
+    ("about", "About"),
+    ("reach", "Contact"),
 ]
 # addresses of the site before this one: they lead to the new page
 MOVED = {
@@ -35,14 +36,28 @@ MOVED = {
 def read(name):
     """A page's title and description (its first two lines) and its body."""
     title, description, body = (SRC / "pages" / f"{name}.html").read_text("utf8").split("\n", 2)
-    return title.strip(), description.strip(), body
+    return title.strip(), description.strip(), things(body)
+
+
+def owner(name):
+    """The menu entry a page belongs to."""
+    entry = None
+    for n, label in PAGES:
+        entry = n if label else entry
+        if n == name:
+            return entry
 
 
 def links(current, href):
     return "".join(
-        f'<a href="{href(n)}"{" aria-current=page" if n == current else ""}>{label.replace("&", "&amp;")}</a>'
-        for n, label in PAGES
+        f'<a href="{href(n)}"{" aria-current=page" if n == owner(current) else ""}>{label}</a>'
+        for n, label in PAGES if label
     )
+
+
+def things(html):
+    """{{thing:tag}} becomes the picture assets/objects/tag.webp."""
+    return re.sub(r"\{\{thing:([a-z]+)\}\}", r'<img src="assets/objects/\1.webp" width="880" height="880" alt="">', html)
 
 
 def fill(**parts):
@@ -73,15 +88,16 @@ def site():
 def preview(target):
     href = lambda n: f"#{n}"
     body = "".join(
-        f'<main data-page="{n}"{"" if n == "index" else " hidden"}>{read(n)[2]}</main>' for n, _ in PAGES
+        f'<main data-page="{n}" data-menu="{owner(n)}"{"" if n == "index" else " hidden"}>{read(n)[2]}</main>' for n, _ in PAGES
     )
-    body = re.sub(r'href="([a-z-]+)\.html"', r'href="#\1"', body)
+    body = re.sub(r'href="([a-z-]+)\.html(?:#[a-z]+)?"', r'href="#\1"', body)
     page = fill(title="New Pencil Analytics website", description=read("index")[1], canonical="",
                 menu=links("index", href), links=links(None, href), body=body)
     page = page.replace('<link rel="stylesheet" href="assets/site.css">', "<style>" + (ROOT / "assets/site.css").read_text("utf8") + "</style>")
-    page = page.replace('<script src="assets/site.js"></script>', "<script>" + (ROOT / "assets/site.js").read_text("utf8") + "</script>")
+    page = page.replace('<script src="assets/site.js"></script>', "<script>" + (ROOT / "assets/world.js").read_text("utf8").replace("</script", "<\\/script") + "</script>\n<script>" + (ROOT / "assets/site.js").read_text("utf8") + "</script>")
     page = re.sub(r'<link rel="(icon|canonical)"[^>]*>\n?', "", page)
-    page = page.replace("</title>", '</title>\n<meta name="claude:search" content="A draft of the new Pencil Analytics website, all pages in one file: overview with a clickable honeycomb of departments, services, the Hexagon System with panels to drag, industries, who we are and contact. Navy, red and amber.">', 1)
+    page = re.sub(r'src="(assets/[a-z/-]+\.webp)"', lambda m: f'src="data:image/webp;base64,{base64.b64encode((ROOT / m[1]).read_bytes()).decode()}"', page)
+    page = page.replace("</title>", '</title>\n<meta name="claude:search" content="A draft of the new Pencil Analytics website, all pages in one file: a 3D front page where a pencil leads one discount request through six departments, services, the Hexagon System with panels to drag, industries, about and contact.">', 1)
     Path(target).write_text(page, "utf8")
 
 
