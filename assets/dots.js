@@ -432,6 +432,21 @@ function build(name, N) {
   const mids = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1); return [0, 1, 2].map(i => own.reduce((v, q) => v + q[i], 0) / own.length); }); p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return { p, s: hi, words, mids, move, pitch: name === 'comb' ? .86 : .26 };
 }
 
+/* the parts of an object taken apart and set in a row, each over the middle of its own column, with a line of dots under them.
+   half is half the width of the row. A dot keeps its place inside its part, [10] is how far along the row that part stands, [11] the dot it comes from */
+function inRow({ p, s, words, move }, half) {
+  const n = words.length, cell = 2 * half / n, at = k => -half + cell * (k + .5), T = pen(s); for (let u = 0; u < 3; u++) ball(T, 0, 0, 0, 2.6, u ? AMBER : RED, 1.1, 2, s * .8); const beads = T.out, each = beads.length / 3;
+  const fit = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1), [x, y, z] = [0, 1, 2].map(i => { const v = own.map(q => q[i]), a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, b - a]; }); return { x: x[0], y: y[0], z: z[0], g: Math.min(2.4, cell * .7 / (x[1] * .92 + z[1] * .4), 58 / (y[1] + z[1] * .15)) }; });
+  const set = (q, k) => { const f = fit[k]; return [(q[0] - f.x) * f.g, (q[1] - f.y) * f.g, (q[2] - f.z) * f.g]; };
+  let i = 0; const loose = p.filter(q => !q[6]).length - beads.length, all = p.map(q => {
+    if (q[6]) return [...set(q, q[6] - 1), q[3], q[4] * clamp(fit[q[6] - 1].g, .8, 1.35), q[5], q[6], 0, 0, 0, at(q[6] - 1), q];
+    const j = i++; if (j < beads.length) { const o = beads[j]; return [o[0], o[1] - 37, o[2], o[3], o[4], 0, 0, 0, 0, 0, 0, Math.floor(j / each)]; }
+    const u = (j - beads.length) / Math.max(1, loose - 1) * 3; return [0, -37, (Math.floor(Math.min(2.99, u)) - 1) * 5, NAVY, .8, 0, 0, 0, 0, 0, (Math.min(2.99, u) % 1 * 2 - 1) * half];
+  });
+  const go = (q, t) => { if (!q[6]) return typeof q[11] === 'number' ? [q[0], q[1], q[2], 0, 0, 0, 0, 0, 0, 0, ((t / 14000 + q[11] / 3) % 1 * 2 - 1) * half] : [...q]; return move ? set(move(q[11], t), q[6] - 1) : [...q]; };
+  all.sort((a, b) => a[10] - b[10] || a[0] - b[0]); return { p: all, s, move: go, pitch: .16, words: words.map((_, k) => [0, -46, 0, at(k)]), mids: words.map(() => [0, 0, 0]) };
+}
+
 /* ---------- drawing ---------- */
 /* a strength of 2 or more draws the dot as a hollow bubble */
 function brush(canvas, N) {
@@ -451,16 +466,18 @@ function brush(canvas, N) {
 
 /* scenes: names of objects. parts: for each scene its [{ name, line }]. where() says which two scenes are on and how far between them.
    place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part,
+   A place with row: half shows its object as a row of parts. boxed(k) says what stands in boxes beside the parts: 0 nothing, -1 all of them, n only part n.
+   lifted(n) tells which part is lifted.
    fine above 1 gives more and smaller dots, corner() is the place at the top right that labels keep clear of, [left, bottom]. */
-function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner }) {
+function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner, boxed = () => 0, lifted }) {
   const small = innerWidth < 700, N = Math.round((small ? 2600 : 4200) * fine), M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
-  const ready = [], made = k => ready[k] ||= build(scenes[k], N), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
+  const ready = [], rows = []; let homes = []; const plain = k => ready[k] ||= build(scenes[k], N), made = k => homes[k]?.row ? rows[k] ||= inRow(plain(k), homes[k].row) : plain(k), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
   const put = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), words = box.insertBefore(put('div', 'words'), canvas.nextSibling), line = words.appendChild(put('p', 'said')); line.setAttribute('aria-hidden', 'true');
   const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, r: 1, c: [0, 0, 0], late: rnd(), bend: rnd() - .5, kx: 0, ky: 0, up: 0, dim: 1 }));
   let W = 0, H = 0, spot, seen = false, raf = 0, last = 0, pointer = null, turn = [0, 0], labels = [], shown = -1, fresh = true, rest = false, lit = 0, kept = 0, wait = 0, tour = 0, hush = 1;
   const paint = () => document.documentElement.dataset.theme === 'dark' ? DARK : LIGHT;
-  const measure = () => { W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; spot = place(W, H); if (fresh) { fresh = false; const [i, j, f] = where(0), P = made(f > .5 ? j : i).p, pal = paint(), start = calm.matches ? 1 : 0; dots.forEach((o, k) => { const p = P[k], a = o.late * TAU, R = 90 + rnd() * 90; o.x = start ? p[0] : Math.cos(a) * R; o.y = start ? p[1] : Math.sin(a) * R; o.z = start ? p[2] : (rnd() - .5) * 160; o.r = p[4]; o.c = [...pal[p[3]]]; }); } wake(); };
+  const measure = () => { W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; homes = scenes.map((_, k) => place(W, H, k)); rows.length = 0; spot = homes[where(0)[0]]; if (shown >= 0) { down(); shown = -1; rest = false; } if (fresh) { fresh = false; const [i, j, f] = where(0), P = made(f > .5 ? j : i).p, pal = paint(), start = calm.matches ? 1 : 0; dots.forEach((o, k) => { const p = P[k], a = o.late * TAU, R = 90 + rnd() * 90; o.ox = p[10] || 0; o.x = start ? p[0] : Math.cos(a) * R; o.y = start ? p[1] : Math.sin(a) * R; o.z = start ? p[2] : (rnd() - .5) * 160; o.r = p[4]; o.c = [...pal[p[3]]]; }); } wake(); };
 
   /* the labels of the parts. Pointing at one, or at its dots, lifts the part and shows its line; a press asks for more */
   const speak = k => {
@@ -469,11 +486,12 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
       el.onpointerenter = e => e.pointerType === 'mouse' && show(n + 1); el.onpointerleave = () => later(); el.onfocus = () => el.matches(':focus-visible') && show(n + 1); el.onblur = () => later(); el.onclick = e => { e.stopPropagation(); opened(n, e.detail === 0); }; l.w = el.offsetWidth; return l;
     });
   };
-  const show = n => { clearTimeout(wait); clearTimeout(tour); tour = 0; if (kept && kept !== n || lit === n) return; lit = n; labels.forEach((l, k) => l.el.classList.toggle('lit', k === n - 1)); words.classList.add('told'); line.textContent = labels[n - 1].said; line.classList.toggle('on', !kept); wake(); };
-  const hide = () => { clearTimeout(wait); clearTimeout(tour); tour = 0; if (!lit || kept) return; lit = 0; words.classList.remove('told'); line.classList.remove('on'); labels.forEach(l => l.el.classList.remove('lit')); wake(); };
+  const down = () => { lit = 0; words.classList.remove('told'); line.classList.remove('on'); labels.forEach(l => l.el.classList.remove('lit')); lifted?.(0); };
+  const show = n => { clearTimeout(wait); clearTimeout(tour); tour = 0; if (kept && kept !== n || lit === n) return; lit = n; labels.forEach((l, k) => l.el.classList.toggle('lit', k === n - 1)); words.classList.add('told'); line.textContent = labels[n - 1].said; line.classList.toggle('on', !kept && !boxed(shown)); lifted?.(n); wake(); };
+  const hide = () => { clearTimeout(wait); clearTimeout(tour); tour = 0; if (!lit || kept) return; const stay = rest && boxed(shown); down(); if (stay > 0) show(stay); wake(); };
   const later = () => { if (!lit || tour) return; clearTimeout(wait); wait = setTimeout(hide, 260); };
   /* once an object stands, its parts introduce themselves one after another */
-  const introduce = () => { clearTimeout(tour); if (calm.matches || kept) return; const hold = labels.length > 5 ? 1250 : 2000, step = n => { if (n > labels.length) return hide(); show(n); tour = setTimeout(step, hold, n + 1); }; tour = setTimeout(step, 1000, 1); };
+  const introduce = () => { clearTimeout(tour); if (boxed(shown) > 0) return show(boxed(shown)); if (calm.matches || kept) return; const hold = labels.length > 5 ? 1250 : 2000, step = n => { if (n > labels.length) return hide(); show(n); tour = setTimeout(step, hold, n + 1); }; tour = setTimeout(step, 1000, 1); };
   /* the part whose details are open stays lifted */
   const keep = n => { kept = 0; if (n) { lit = 0; kept = n; show(n); } else hide(); wake(); };
   document.addEventListener('keydown', e => e.key === 'Escape' && hide());
@@ -483,10 +501,10 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   const floor = Array.from({ length: G }, (_, n) => { const i = n % COLS, j = Math.floor(n / COLS); return { x: (i + (j % 2) / 2) / (COLS - .5) * 2 - 1, z: j / (ROWS - 1), late: rnd(), k: 1 }; });
   const air = Array.from({ length: A }, (_, n) => ({ seat: n < SIGN * SEATS ? n % SEATS : -1, i: Math.floor(n / SEATS), q: rnd(), w: rnd(), size: (small ? .9 : 1.3) + rnd() ** 4 * (small ? 6 : 12), late: rnd(), c: rnd(), k: 1 }));
   const seats = small ? [[.1, .05], [.9, .06], [.07, .27], [.93, .24], [.12, .44]] : [[.47, .1], [.95, .12], [.965, .5], [.455, .5], [.3, .09], [.08, .1], [.93, .8]];
-  const clear = (o, x, y) => { const b = text?.(), hid = b && x > b[0] && x < b[2] && y > b[1] && y < b[3]; o.k += ((hid ? 0 : 1) - o.k) * (calm.matches ? 1 : .12); return o.k; }; /* dots fade where words stand */
+  const clear = (o, x, y) => { const hid = text?.()?.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]); o.k += ((hid ? 0 : 1) - o.k) * (calm.matches ? 1 : .12); return o.k; }; /* dots fade where words stand */
   const set = (v, x, y, r, c, a) => { V[v] = x; V[v + 1] = y; V[v + 2] = r; V[v + 3] = c[0]; V[v + 4] = c[1]; V[v + 5] = c[2]; V[v + 6] = a; };
   function flow(t, pal, i, j, f) {
-    const still = calm.matches, T = still ? 9 : t / 1000, run = (stream?.() || 0) * .16 + (still ? 0 : t * .000012), base = spot.y + spot.s * 52, wide = !spot.stacked, top = wide ? H * .7 : H * .37, low = wide ? H - 58 : H * .53, ax = spot.x / W * 2 - 1, one = FLOORS[scenes[i]], two = FLOORS[scenes[j]], rise = Math.sin(f * Math.PI);
+    const still = calm.matches, T = still ? 9 : t / 1000, run = (stream?.() || 0) * .16 + (still ? 0 : t * .000012), base = spot.y + spot.s * mix(homes[i].row ? 37 : 52, homes[j].row ? 37 : 52, f), wide = !spot.stacked, top = wide ? H * .7 : H * .37, low = wide ? H - 58 : H * .53, ax = spot.x / W * 2 - 1, one = FLOORS[scenes[i]], two = FLOORS[scenes[j]], rise = Math.sin(f * Math.PI);
     const push = (x, y) => { if (!pointer || still) return [x, y]; const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1, q = d < 90 ? (1 - d / 90) ** 2 * 26 : 0; return [x + dx / d * q, y + dy / d * q]; };
     floor.forEach((o, n) => {
       const u = ease(clamp(f * 1.5 - o.late * .5)), near = o.z ** 1.6, d = Math.hypot(o.x - ax, (o.z - .4) * .55), a = one(o.x, o.z, d, T), b = u > 0 && i !== j ? two(o.x, o.z, d, T) : a, h = mix(a[0], b[0], u) + rise * Math.sin(o.x * 6 + o.z * 4 + f * 6) * .3;
@@ -503,20 +521,21 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     thread.forEach((o, n) => { const x = (o.u + run) % 1, X = x * (W + 40) - 20, w = Math.sin(x * 7 + run * 9) * 9 + Math.sin(x * 15 - run * 22 + o.row) * 4, k = o.c > .94 ? RED : o.c > .86 ? AMBER : o.c > .4 ? BLUE : NAVY, Y = base + w + (o.row - 1.5) * (7 + Math.sin(x * 5 + run * 12) * 4); set((BACK + N + n) * 7, X, Y, k === RED || k === AMBER ? 2.1 : 1.5, pal[k], (.34 + .4 * o.q) * clear(o, X, Y) * hush); });
   }
 
-  const moved = (go, p, t) => { const q = go(p, t); q[3] = p[3]; q[4] = p[4]; q[6] = p[6]; return q; };
+  const moved = (go, p, t) => { const q = go(p, t); q[3] = p[3]; q[4] = p[4]; q[6] = p[6]; q[10] ??= p[10]; return q; };
   function frame(t) {
     raf = 0; if (!W) return; const dt = Math.min(50, t - last || 16); last = t; let [i, j, f] = where(t); const quiet = calm.matches; if (quiet) f = Math.round(f);
-    const at = f > .5 ? j : i, still = f <= .02 || f >= .98; if (at !== shown) { hide(); speak(at); rest = false; } if (still !== rest) { rest = still; words.classList.toggle('on', still); still ? introduce() : hide(); }
+    const at = f > .5 ? j : i, still = f <= .02 || f >= .98; if (at !== shown) { clearTimeout(wait); clearTimeout(tour); tour = kept = 0; down(); speak(at); rest = false; } if (still !== rest) { rest = still; words.classList.toggle('on', still); still ? introduce() : hide(); }
+    { const a = homes[i], b = homes[j], u = ease(f); spot = { ...(f > .5 ? b : a), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), s: mix(a.s, b.s, u) }; }
     const one = made(i), two = made(j), P = one.p, Q = two.p, goA = !quiet && one.move, goB = !quiet && two.move, pal = paint(), follow = quiet ? 1 : 1 - Math.pow(.0009, dt / 1000), soft = quiet ? 1 : 1 - Math.pow(.002, dt / 1000), decay = Math.pow(.02, dt / 1000), mid = lit && made(at).mids[lit - 1];
     const want = pointer && !quiet ? [clamp((pointer.x - spot.x) / W * 1.6, -.6, .6), clamp((pointer.y - spot.y) / H, -.4, .4)] : [0, 0]; turn = turn.map((v, k) => v + (want[k] - v) * .06); hush += ((lit ? .72 : 1) - hush) * soft;
     const yaw = -.42 + (quiet ? 0 : Math.sin(t * .00042) * .3) + turn[0], pitch = mix(one.pitch, two.pitch, ease(f)) + turn[1] * .7, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), S = spot.s, base = mix(one.s, two.s, f) * S * .37, reach = S * 17, strong = lit ? .12 : .4;
-    const project = (x, y, z) => { const X = x * cy + z * sy, Z = z * cy - x * sy, Y = y * cp - Z * sp, q = Z * cp + y * sp, k = 330 / (330 - q); return [spot.x + X * k * S, spot.y - Y * k * S, q, k]; };
+    const project = (x, y, z, along = 0) => { const X = x * cy + z * sy, Z = z * cy - x * sy, Y = y * cp - Z * sp, q = Z * cp + y * sp, k = 330 / (330 - q); return [spot.x + (X * k + along) * S, spot.y - Y * k * S, q, k]; };
     for (let k = 0; k < N; k++) {
       const o = dots[k], p = P[k], w = Q[k], a = goA ? moved(goA, p, t) : p, b = i === j ? a : goB ? moved(goB, w, t) : w, u = i === j ? 0 : ease(clamp(f * 1.6 - o.late * .6)), arc = Math.sin(u * Math.PI) * o.bend * 90;
-      o.x += (mix(a[0], b[0], u) + arc * .5 - o.x) * follow; o.y += (mix(a[1], b[1], u) + arc - o.y) * follow; o.z += (mix(a[2], b[2], u) + arc * .8 - o.z) * follow; o.r += (mix(a[4], b[4], u) - o.r) * follow;
+      o.x += (mix(a[0], b[0], u) + arc * .5 - o.x) * follow; o.y += (mix(a[1], b[1], u) + arc - o.y) * follow; o.z += (mix(a[2], b[2], u) + arc * .8 - o.z) * follow; o.r += (mix(a[4], b[4], u) - o.r) * follow; { const to = mix(a[10] || 0, b[10] || 0, u); o.ox = u === 0 && Math.abs(to - o.ox) > homes[i].row ? to : o.ox + (to - o.ox) * follow; }
       const c = pal[(u > .5 ? b : a)[3]]; for (let q = 0; q < 3; q++) o.c[q] += (c[q] - o.c[q]) * follow;
       const on = rest && lit && (at === i ? p : w)[6] === lit; o.up += ((on ? 1 : 0) - o.up) * soft; o.dim += ((rest && lit && !on ? .42 : 1) - o.dim) * soft;
-      const L = mid ? o.up : 0; let [x, y, z, m] = L > .01 ? project(o.x + (o.x - mid[0]) * .09 * L, o.y + (o.y - mid[1]) * .09 * L + 2.6 * L, o.z + (o.z - mid[2]) * .09 * L) : project(o.x, o.y, o.z);
+      const L = mid ? o.up : 0; let [x, y, z, m] = L > .01 ? project(o.x + (o.x - mid[0]) * .09 * L, o.y + (o.y - mid[1]) * .09 * L + 2.6 * L, o.z + (o.z - mid[2]) * .09 * L, o.ox) : project(o.x, o.y, o.z, o.ox);
       if (pointer && !quiet) { const dx = x - pointer.x, dy = y - pointer.y, d = Math.hypot(dx, dy) || 1; if (d < reach) { const q = (1 - d / reach) ** 2 * reach * strong; x += dx / d * q; y += dy / d * q; } }
       if (Math.abs(o.kx) + Math.abs(o.ky) > .3) { x += o.kx; y += o.ky; o.kx *= decay; o.ky *= decay; }
       o.X = x; o.Y = y; o.R = Math.max(.55, base * o.r * m) * (1 + .16 * o.up); D[k] = z;
@@ -526,7 +545,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     flow(t, pal, i, j, i === j ? 0 : f); draw(V, ALL, W, H, Math.min(devicePixelRatio || 1, 2));
     if (still) {
       const nook = corner?.(), right = y => nook && y < nook[1] ? nook[0] : W;
-      const seat = labels.map(({ at: [x, y, z], w }) => { const [X, Y] = project(x, y, z), high = clamp(Y, 22, H - 90); return { left: clamp(X - w / 2, spot.left, right(high - 16) - w - 6), y: high, w }; });
+      const seat = labels.map(({ at: [x, y, z, along], w }) => { const [X, Y] = project(x, y, z, along), high = clamp(Y, 22, H - 90); return { left: clamp(X - w / 2, spot.left, right(high - 16) - w - 6), y: high, w }; });
       /* labels that would cover each other step aside, one up and one down */
       const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 4; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(22, p.y - need / 2); q.y += need / 2; } }));
       labels.forEach(({ el, w }, n) => { const { left, y: high } = seat[n], Y = high; el.style.transform = `translate(${left}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 24 ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(left + w / 2 - line.offsetWidth / 2, spot.left, right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
@@ -546,10 +565,10 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   });
   new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) wake(); }).observe(canvas);
   new ResizeObserver(measure).observe(canvas); new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  document.fonts?.ready.then(() => labels.forEach(l => { l.w = l.el.offsetWidth; }));
+  document.fonts?.ready.then(() => { labels.forEach(l => { l.w = l.el.offsetWidth; }); measure(); });
   /* the next objects are prepared while nothing else happens */
   const idle = window.requestIdleCallback || (f => setTimeout(f, 120)); let next = 0; const prepare = () => { if (next < scenes.length) { made(next++); idle(prepare); } }; idle(prepare);
-  return { wake, keep, label: n => labels[n]?.el };
+  return { wake, keep, show, later, label: n => labels[n]?.el };
 }
 
 return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } };

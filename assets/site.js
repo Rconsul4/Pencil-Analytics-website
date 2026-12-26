@@ -42,7 +42,18 @@ document.addEventListener('click', e => { if (!e.target.closest('.top') || e.tar
 const story = $('#story'), scene = $('.scene', story), steps = $$('.step', story), way = $('.way', story), links = $$('a', menu), LAST = steps.length - 1, BAR = 68;
 const wide = matchMedia('(min-width:821px)');
 steps.forEach(s => { const h = $('h1,h2', s), text = h.textContent; h.setAttribute('aria-label', text); h.innerHTML = text.split(' ').map((w, n) => `<i aria-hidden="true" style="--n:${n}">${w}</i>`).join(' '); });
-const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent })));
+const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent, did: li.dataset.did, tools: li.dataset.tools?.split(', ') || [], why: li.dataset.why })));
+/* the boxes that explain a part: how it works or what was done, with its tools, and why it matters */
+const box = (cls, title, text, tools = []) => { const el = document.createElement('div'); el.className = 'box' + cls; const h = el.appendChild(document.createElement('b')); h.textContent = title; tools.forEach(t => { el.appendChild(document.createElement('small')).textContent = t; }); el.appendChild(document.createElement('span')).textContent = text; return el; };
+const INSIGHT = 'Business insight', chosen = steps.map(() => 0);
+/* on a page of the journey they stand under the picture, all of them on a large screen and those of the chosen part on a small one */
+const broad = matchMedia('(min-width:1100px) and (min-height:720px)'), boxes = steps.map((s, k) => {
+  if (!s.dataset.did) return; const row = s.appendChild(document.createElement('div')); row.className = 'boxes';
+  parts[k].forEach((p, n) => { const col = row.appendChild(document.createElement('div')); col.className = 'col'; col.append(box('', s.dataset.did, p.did, p.tools), box(' why', INSIGHT, p.why)); col.onpointerenter = e => e.pointerType === 'mouse' && dots.show(n + 1); col.onpointerleave = () => dots.later(); col.onclick = e => { e.stopPropagation(); card.open(n); }; });
+  row.style.setProperty('--cols', parts[k].length); return row;
+});
+const boxed = k => !boxes[k]?.offsetHeight ? 0 : broad.matches ? -1 : chosen[k] + 1, choosePart = (k, n) => { chosen[k] = n; if (boxes[k]) [...boxes[k].children].forEach((c, i) => c.classList.toggle('chosen', i === n)); };
+boxes.forEach((b, k) => b && choosePart(k, 0));
 const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
 let pos = 0, at = -1, dots, words;
 /* the timeline: the chapters of the story, under each picture on a wide page and in full at the end of the page. The page of the cell has none */
@@ -70,7 +81,7 @@ if (chapters.length) {
   chapters.forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
 }
 /* where the words of the part on screen stand, so no dots run through them */
-const place = () => { const s = scene.getBoundingClientRect(), k = [...steps[at].children].map(e => e.getBoundingClientRect()).filter(r => r.width), shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f; words = [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - s.top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - s.top - shift + 8]; };
+const place = () => { const top = scene.getBoundingClientRect().top, shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f, all = [...steps[at].children].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width), around = k => k.length && [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - top - shift + 8], own = b => all.filter(([e]) => e.classList.contains('boxes') === b).map(([, r]) => r); words = [around(own(false)), around(own(true))].filter(Boolean); };
 const length = () => innerHeight * (wide.matches ? .95 : .85);
 /* the places where the page stands still: one for each object, and the end of the page */
 const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : story.offsetTop - BAR + k * length(), near = () => scrollY > (stop(LAST) + stop(END)) / 2 ? END : Math.min(LAST, Math.max(0, Math.round((scrollY - stop(0)) / length())));
@@ -127,12 +138,13 @@ addEventListener('hashchange', () => { const k = partOf(location.hash); if (k >=
 const card = (() => {
   const el = scene.appendChild(document.createElement('div')); let on = -1, back;
   el.className = 'detail'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'part');
-  el.innerHTML = '<button class="shut" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><p class="of"></p><h3 id="part" tabindex="-1"></h3><p class="more"></p><button class="next"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>';
+  el.innerHTML = '<button class="shut" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><p class="of"></p><h3 id="part" tabindex="-1"></h3><div class="more"></div><button class="next"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>';
   const [shut, of, name, more, next] = el.children;
   const close = refocus => { if (on < 0) return; on = -1; el.classList.remove('show', 'turn'); scene.classList.remove('reading'); dots.keep(0); if (refocus === true) dots.label(back)?.focus({ preventScroll: true }); };
   const open = (n, keys) => {
     if (on === n) return close(); const all = parts[at], turn = on >= 0, after = steps[at + 1]; on = back = n;
-    of.textContent = `${steps[at].dataset.name}, ${n + 1} of ${all.length}`; name.textContent = all[n].name; more.textContent = all[n].more;
+    of.textContent = `${steps[at].dataset.name}, ${n + 1} of ${all.length}`; name.textContent = all[n].name; const p = all[n], did = steps[at].dataset.did; choosePart(at, n);
+    p.why ? more.replaceChildren(box('', did || 'How it works', p.more, p.tools), box(' why', did ? INSIGHT : 'Why it matters', p.why)) : more.textContent = p.more;
     const last = n === all.length - 1; next.hidden = last && !after; next.classList.toggle('down', last); next.firstChild.textContent = last ? after && 'Go on: ' + after.dataset.name : 'Next: ' + all[n + 1].name;
     next.onclick = e => { e.stopPropagation(); last ? lead(at + 1) : open(n + 1, e.detail === 0); };
     dots.keep(n + 1); el.classList.remove('turn'); if (turn) { void el.offsetWidth; el.classList.add('turn'); } el.classList.add('show'); scene.classList.add('reading'); el.scrollTop = 0; if (keys) name.focus({ preventScroll: true });
@@ -149,9 +161,14 @@ if (location.hash) try { history.replaceState(null, '', location.pathname + loca
 const small = $('.small', story); /* only on the page of the cell */
 dots = Dots.field($('canvas', story), {
   corner: () => small && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight],
-  scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
+  scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else card.open(n, keys); }, boxed,
+  lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0) choosePart(at, n - 1); [...row.children].forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
-  place: (W, H) => wide.matches ? { x: W * .69, y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true },
+  place: (W, H, k) => {
+    if (boxes[k] && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
+    if (boxes[k]?.offsetHeight && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
+    return wide.matches ? { x: W * .69, y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true };
+  },
 });
 
 if ($('#copy')) $('#copy').onclick = () => { const b = $('#copy'); navigator.clipboard.writeText('pencilanalytics@outlook.com').then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the address above'; }); };
