@@ -15,6 +15,11 @@ To change something:
    For the cell page: python3 source/build.py --preview draft.html cell
    Its words are in source/hexagon-cell.html and its objects in assets/cell.js.
 
+Arabic: ar/index.html and ar/hexagon-cell.html are written by the same command from the English pages and
+source/arabic.json, which holds each English text with its Arabic. After a change of words, add the Arabic there:
+the command stops and names a text that has none. The button at the end of the top bar opens the other language at
+the same part.
+
 The colours are those of the Hexagon System. Light is the start; pressing the logo switches to dark and is remembered.
 The other .html files in this folder (Home.dc.html, reach.html and so on) are the addresses of the site
 before December 2026 and lead to the new page. The old pages themselves are in the history (commit 33bcebc).
