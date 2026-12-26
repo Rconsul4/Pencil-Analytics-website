@@ -20,7 +20,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.6 'Schibsted Gr
 h1,h2{line-height:1.1;margin:0;font-weight:700;letter-spacing:-.022em;text-wrap:balance}
 h1{font-size:clamp(42px,6vw,88px);line-height:.98;letter-spacing:-.04em;font-weight:800}
 /* the first line of the site is long: in a short window it is smaller, so its button stays in view */
-@media(min-width:821px) and (min-height:661px){#home:not(.boxed) h1{font-size:min(clamp(42px,6vw,77px),9.6vh)}[lang=ar] #home:not(.boxed) h1{font-size:min(clamp(36px,4.9vw,72px),8vh)}}
+@media(min-width:821px) and (min-height:661px){#home:not(.boxed) h1{font-size:min(clamp(40px,4.8vw,64px),9.6vh)}[lang=ar] #home:not(.boxed) h1{font-size:min(clamp(36px,4.9vw,72px),8vh)}}
 h2{font-size:clamp(30px,3.8vw,52px);letter-spacing:-.032em;line-height:1.04}
 h3{font-size:20px;line-height:1.3;letter-spacing:-.01em}
 p{margin:0;max-width:66ch;text-wrap:pretty}
