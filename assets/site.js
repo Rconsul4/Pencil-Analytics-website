@@ -46,11 +46,11 @@ const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).te
 /* the boxes that explain a part: how it works or what was done, with its tools, and why it matters */
 const box = (cls, title, text, tools = []) => { const el = document.createElement('div'); el.className = 'box' + cls; const h = el.appendChild(document.createElement('b')); h.textContent = title; tools.forEach(t => { el.appendChild(document.createElement('small')).textContent = t; }); el.appendChild(document.createElement('span')).textContent = text; return el; };
 const INSIGHT = 'Business insight', WHY = 'Why it matters', chosen = steps.map(() => 0);
-/* they stand under the picture, all of them on a large screen. On a small one the parts take turns, until a user chooses one */
-const broad = matchMedia('(min-width:1160px) and (min-height:740px)'), boxes = steps.map((s, k) => {
+/* they stand under the picture, all of them, also in a short window. On a phone the parts take turns, until a user chooses one */
+const broad = matchMedia('(min-width:821px) and (min-height:600px),(min-width:700px) and (min-height:900px)'), boxes = steps.map((s, k) => {
   if (!parts[k][0]?.why) return; const row = s.appendChild(document.createElement('div')); row.className = 'boxes';
   parts[k].forEach((p, n) => { const col = row.appendChild(document.createElement('div')); col.className = 'col'; col.append(box('', s.dataset.did || p.name, p.did, p.tools), box(' why', s.dataset.did ? INSIGHT : WHY, p.why)); col.onpointerenter = e => { if (e.pointerType === 'mouse') { clearInterval(turns); dots.show(n + 1); } }; col.onpointerleave = () => dots.later(); col.onclick = e => { e.stopPropagation(); card.open(n); }; });
-  row.style.setProperty('--cols', parts[k].length);
+  row.style.setProperty('--cols', parts[k].length); row.classList.toggle('many', parts[k].length > 5); $$('.box:not(.why) b', row).forEach((b, n) => { b.dataset.part = parts[k][n].name; });
   const lever = (home, cls, on) => { const b = home.appendChild(document.createElement('button')); b.className = cls; b.innerHTML = '<span></span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 9l5-5 5 5"/></svg>'; b.onclick = e => { e.stopPropagation(); raise(on); }; return b; };
   lever(s, 'raise', true).firstChild.textContent = 'Explain each part'; const down = lever(row, 'lower', false); down.title = 'Larger picture'; down.setAttribute('aria-label', 'Lower the boxes and make the picture larger'); return row;
 });
@@ -179,8 +179,8 @@ dots = Dots.field($('canvas', story), {
   lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
   place: (W, H, k) => {
-    if (boxes[k]?.offsetHeight && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { x: W * .69, y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134), left: W * .452 }; }
-    if (boxes[k]?.offsetHeight && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
+    if (boxes[k]?.offsetHeight && wide.matches && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { x: W * .69, y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134), left: W * .452 }; }
+    if (boxes[k]?.offsetHeight && wide.matches && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
     if (boxes[k] && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
     return wide.matches ? { x: W * .69, y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true };
   },
