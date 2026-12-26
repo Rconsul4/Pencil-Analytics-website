@@ -475,9 +475,12 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
   const put = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), words = box.insertBefore(put('div', 'words'), canvas.nextSibling), line = words.appendChild(put('p', 'said')); line.setAttribute('aria-hidden', 'true');
   const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, r: 1, c: [0, 0, 0], late: rnd(), bend: rnd() - .5, kx: 0, ky: 0, up: 0, dim: 1 }));
-  let W = 0, H = 0, spot, seen = false, raf = 0, last = 0, pointer = null, turn = [0, 0], labels = [], shown = -1, fresh = true, rest = false, lit = 0, kept = 0, wait = 0, tour = 0, hush = 1;
+  let W = 0, H = 0, spot, seen = false, raf = 0, last = 0, pointer = null, turn = [0, 0], labels = [], shown = -1, settled = 0, fresh = true, rest = false, lit = 0, kept = 0, wait = 0, tour = 0, hush = 1;
   const paint = () => document.documentElement.dataset.theme === 'dark' ? DARK : LIGHT;
   const measure = () => { W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; homes = scenes.map((_, k) => place(W, H, k)); rows.length = 0; spot = homes[where(0)[0]]; if (shown >= 0) { down(); shown = -1; rest = false; } if (fresh) { fresh = false; const [i, j, f] = where(0), P = made(f > .5 ? j : i).p, pal = paint(), start = calm.matches ? 1 : 0; dots.forEach((o, k) => { const p = P[k], a = o.late * TAU, R = 90 + rnd() * 90; o.ox = p[10] || 0; o.x = start ? p[0] : Math.cos(a) * R; o.y = start ? p[1] : Math.sin(a) * R; o.z = start ? p[2] : (rnd() - .5) * 160; o.r = p[4]; o.c = [...pal[p[3]]]; }); } wake(); };
+
+  /* the place of a picture changed while it is on screen: it grows or shrinks into the new one */
+  const refit = () => { const { x, y, s } = spot; settled = performance.now() + 1100; measure(); spot = { ...spot, x, y, s }; };
 
   /* the labels of the parts. Pointing at one, or at its dots, lifts the part and shows its line; a press asks for more */
   const speak = k => {
@@ -525,7 +528,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   function frame(t) {
     raf = 0; if (!W) return; const dt = Math.min(50, t - last || 16); last = t; let [i, j, f] = where(t); const quiet = calm.matches; if (quiet) f = Math.round(f);
     const at = f > .5 ? j : i, still = f <= .02 || f >= .98; if (at !== shown) { clearTimeout(wait); clearTimeout(tour); tour = kept = 0; down(); speak(at); rest = false; } if (still !== rest) { rest = still; words.classList.toggle('on', still); still ? introduce() : hide(); }
-    { const a = homes[i], b = homes[j], u = ease(f); spot = { ...(f > .5 ? b : a), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), s: mix(a.s, b.s, u) }; }
+    { const a = homes[i], b = homes[j], u = ease(f), to = { ...(f > .5 ? b : a), x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), s: mix(a.s, b.s, u) }, q = t < settled && !calm.matches ? 1 - Math.pow(.0009, dt / 1000) : 1; spot = { ...to, x: mix(spot.x, to.x, q), y: mix(spot.y, to.y, q), s: mix(spot.s, to.s, q) }; }
     const one = made(i), two = made(j), P = one.p, Q = two.p, goA = !quiet && one.move, goB = !quiet && two.move, pal = paint(), follow = quiet ? 1 : 1 - Math.pow(.0009, dt / 1000), soft = quiet ? 1 : 1 - Math.pow(.002, dt / 1000), decay = Math.pow(.02, dt / 1000), mid = lit && made(at).mids[lit - 1];
     const want = pointer && !quiet ? [clamp((pointer.x - spot.x) / W * 1.6, -.6, .6), clamp((pointer.y - spot.y) / H, -.4, .4)] : [0, 0]; turn = turn.map((v, k) => v + (want[k] - v) * .06); hush += ((lit ? .72 : 1) - hush) * soft;
     const yaw = -.42 + (quiet ? 0 : Math.sin(t * .00042) * .3) + turn[0], pitch = mix(one.pitch, two.pitch, ease(f)) + turn[1] * .7, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), S = spot.s, base = mix(one.s, two.s, f) * S * .37, reach = S * 17, strong = lit ? .12 : .4;
@@ -568,7 +571,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   document.fonts?.ready.then(() => { labels.forEach(l => { l.w = l.el.offsetWidth; }); measure(); });
   /* the next objects are prepared while nothing else happens */
   const idle = window.requestIdleCallback || (f => setTimeout(f, 120)); let next = 0; const prepare = () => { if (next < scenes.length) { made(next++); idle(prepare); } }; idle(prepare);
-  return { wake, keep, show, later, label: n => labels[n]?.el };
+  return { wake, refit, keep, show, later, label: n => labels[n]?.el };
 }
 
 return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } };
