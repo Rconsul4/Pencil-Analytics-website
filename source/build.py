@@ -66,6 +66,7 @@ def preview(target, cell=False):
     if cell:  # one file has no neighbours: its links lead to the live site
         page = page.replace('href="index.html', 'href="https://pencilanalytics.org/')
     else:
+        page = page.replace('href="hexagon-cell.html"', 'href="https://pencilanalytics.org/hexagon-cell.html"')
         page = re.sub(r"<title>.*?</title>", '<title>New Pencil Analytics website</title>\n<meta name="claude:search" content="A draft of the new Pencil Analytics website: one continuous scroll where dots build hollow objects for portfolio management, price and brand positioning, pricing tools and engines, dashboards, simulation, forecasts, the Hexagon System, industries and contact.">', page, count=1)
     Path(target).write_text(page, "utf8")
 
