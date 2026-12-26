@@ -121,13 +121,14 @@ const OBJECTS = {
     const B = [[-29, RED], [0, AMBER], [29, NAVY]]; B.forEach(([x, c], i) => { T.part = i + 2; for (const z of [-3, 3]) T.ring(x, -33, z, 12, c, 1.15, 'z'); T.ring(x, -33, 3, 9.5, c, .6, 'z'); if (i === 0) T.path([[x - 5, -33, 4], [x - 1.5, -37, 4], [x + 5.5, -28.5, 4]], c, 1.5); if (i === 1) for (const [v, k] of [[4, 2], [0, -2.5], [-4, 1]]) { T.line([x - 5.5, -33 + v, 4], [x + 5.5, -33 + v, 4], c, 1); ball(T, x + k, -33 + v, 5, 1.5, NAVY, 1.1); } if (i === 2) for (const k of [-1, 1]) T.line([x - 4.2, -33 - 4.2 * k, 4], [x + 4.2, -33 + 4.2 * k, 4], c, 1.5); });
     T.part = 0; const ways = B.map(([x]) => [[x * .8, -8, 0], [x * .93, -14, 0], [x, -20, 0]]); ways.forEach(w => T.path(w, NAVY, .7)); T.move = travel(T, ways.map((way, i) => ({ part: 0, R: 2.1, c: B[i][1], r: 1.15, at: i * .33, time: 3, way }))); return [[0, 54, 0], [-29, -54, 0], [0, -54, 0], [29, -54, 0]];
   },
-  /* a forecast: looking further than today */
-  telescope(T) {
-    const from = T.out.length, tube = (a, b, R, c, r) => { for (let x = a; x <= b; x += T.s) T.ring(x, 0, 0, R, c, r, 'x'); T.ring(a, 0, 0, R, c, 1.05, 'x'); T.ring(b, 0, 0, R, c, 1.05, 'x'); };
-    T.part = 2; tube(-52, -24, 8, BLUE, .7); tube(-24, 10, 11, NAVY, .7); T.part = 1; tube(10, 46, 14, BLUE, .7); tube(42, 50, 16.5, AMBER, 1); T.disc(50, 0, 0, 13, RED, .6, 'x', T.s * 1.4); T.part = 2; tube(-56, -52, 10, AMBER, 1);
-    const a = .42, c = Math.cos(a), d = Math.sin(a); for (let i = from; i < T.out.length; i++) { const q = T.out[i], x = q[0], y = q[1]; q[0] = x * c - y * d; q[1] = x * d + y * c + 14; }
-    T.part = 3; for (let i = 0; i < 3; i++) { const e = i * TAU / 3 + .5; for (const w of [-.9, .9]) T.line([w, 2, 0], [Math.cos(e) * 27 + w, -48, Math.sin(e) * 27], NAVY, 1); } T.ring(0, -22, 0, 13, NAVY, .7); T.ring(0, 2, 0, 5, RED, 1);
-    return [[32, 52, 0], [-32, 22, 0], [26, -26, 0]];
+  /* a forecast: the past in market bars, each with the ring of what was expected, then a range that opens from today, and the money invested under it */
+  outlook(T) {
+    const past = [[-54, -6, 9, 1], [-45, 1, 11, 1], [-36, -2, 8, 0], [-27, 6, 12, 1], [-18, 11, 9, 1]]; past.forEach(([x, y, h, up], i) => { T.part = 3; T.box(x, y, 0, 5.6, h, 5.6, up ? BLUE : RED, .8); T.line([x, y - h / 2 - 5, 0], [x, y - h / 2, 0], NAVY, 1); T.line([x, y + h / 2, 0], [x, y + h / 2 + 5, 0], NAVY, 1); T.ring(x, y + [3, -4, 5, -3, 2][i], 5, 2.2, AMBER, 1.15, 'z', T.s * .75); });
+    const mid = x => 13 + (x + 9) * .24 + Math.sin(x * .09) * 1.6, wide = x => 1 + (x + 9) * .36; T.part = 0; for (let y = -40; y <= 34; y += T.s * 1.7) T.dot(-9, y, 0, NAVY, .9); for (const z of [-11, 11]) T.line([-60, -42, z], [58, -42, z], NAVY, .8);
+    T.part = 1; for (let x = -7; x <= 50; x += 5.7) { const R = wide(x), n = Math.max(8, Math.round(TAU * R / (T.s * 1.15))); for (let i = 0; i < n; i++) { const a = i / n * TAU; T.dot(x, mid(x) + Math.sin(a) * R, Math.cos(a) * R * .75, Math.sin(a) > .75 ? AMBER : Math.sin(a) < -.75 ? RED : BLUE, .8); } } for (const [k, c] of [[1, AMBER], [0, NAVY], [-1, RED]]) { let q; for (let x = -9; x <= 50; x += 3) { const o = [x, mid(x) + wide(x) * k, 0]; if (q) T.line(q, o, c, 1.15); q = o; } }
+    T.part = 2; const X = 53; for (const [R, c] of [[7, RED], [4, NAVY]]) for (const d of [-.8, .8]) T.ring(X + d, mid(50), 0, R, c, 1.2, 'x', T.s * .85); ball(T, X, mid(50), 0, 1.8, AMBER, 1.2, 2, T.s * .7);
+    T.part = 4; [2, 3, 5, 7].forEach((n, i) => { const x = 3 + i * 14.5; for (let k = 0; k < n; k++) for (const d of [0, 2]) T.ring(x, -41 + k * 3.7 + d, 0, 5.4, AMBER, d ? .7 : 1.05, 'y', T.s * .9); T.ring(x, -39 + (n - 1) * 3.7, 0, 2.6, AMBER, .9, 'y', T.s * .9); });
+    const go = k => Array.from({ length: 12 }, (_, i) => { const x = -54 + i * 9.45; return x < -12 ? [x, past[Math.round((x + 54) / 9)][1], 6] : [x, mid(x) + wide(x) * k * .55, 6 * k]; }); T.move = travel(T, [[0, RED, 0], [.8, AMBER, .34], [-.8, BLUE, .67]].map(([k, c, at]) => ({ part: 0, R: 2.3, c, r: 1.15, at, time: 8, way: go(k) }))); return [[24, 47, 0], [52, -9, 0], [-38, -20, 0], [26, -53, 0]];
   },
   trolley(T) {
     const top = [[-28, 20, -19], [42, 26, -19], [42, 26, 19], [-28, 20, 19]], low = [[-18, -14, -14], [34, -14, -14], [34, -14, 14], [-18, -14, 14]], at = (a, b, t) => a.map((v, i) => mix(v, b[i], t)); T.part = 3;
@@ -380,7 +381,7 @@ const FLOORS = {
   gears: (x, z, d, t) => { const h = Math.max(0, Math.sin(x * 20 + (Math.floor(z * 3.99) % 2 ? t : -t))); return [h * .28, h > .75 ? AMBER : NAVY, .45 + h * .3]; }, /* teeth that pass each other */
   coins: blocks, screen: blocks, group: blocks,
   paths: (x, z, d, t) => { const u = (x + 1) / 2, h = Math.sin(z * 14 + t * .6) * u; return [h * .8, h > .55 ? AMBER : h < -.55 ? RED : BLUE, .6 + u * .2]; }, /* one line that opens into many */
-  telescope: x => { const h = (1 - Math.abs(Math.sin(x * 4.2 + 1))) ** 1.5; return [h * .8, h > .75 ? RED : BLUE, .65]; }, /* hills on the horizon */
+  outlook: (x, z, d, t) => { const u = clamp((x + .1) / 1.1), h = Math.sin(z * 9 + t * .7) * u; return [h * .7 + u * .15, h > .5 ? AMBER : h < -.5 ? RED : BLUE, .55 + u * .3]; }, /* a range that opens from today */
   shield: (x, z, d, t) => { const k = clamp((d - .3) * 2.4), h = Math.sin(x * 8 + t * 2) * Math.cos(z * 5 - t * 1.4) * k; return [h * .75, k ? h > .55 ? NAVY : BLUE : AMBER, .6 + Math.abs(h) * .4]; }, /* a rough sea, calm around the shield */
   hexagon: ripple, comb: ripple, modules: ripple,
   relay: (x, z, d, t) => { const h = wave((x + 1) / 2, (t * .18) % 1.3, .06); return [h * .5, h > .4 ? RED : BLUE, .55 + h * .4]; }, /* a message that crosses the page */
@@ -397,7 +398,7 @@ const SIGNS = {
   pencil: bars, compass: [[[0, 1], [0, -1]], [[-.6, -.3], [0, -1], [.6, -.3]]], wallet: [[[-.9, -.5], [.9, -.5], [.9, .7], [-.9, .7], [-.9, -.5]], [[.9, -.05], [.3, -.05], [.3, .3], [.9, .3]]],
   scales: [around(16, .9), [[0, -.4], [0, .4]]], positions: [[[-.55, 1], [.55, 1], [.55, -.3], [0, -1], [-.55, -.3], [-.55, 1]], around(5, .16, 0, -.35)], pin: [[[0, 1], [-.6, -.1], [-.55, -.6], [0, -1], [.55, -.6], [.6, -.1], [0, 1]], around(6, .2, 0, -.4)],
   calculator: [[[.7, -.8], [-.7, .8]], around(8, .3, -.55, -.5), around(8, .3, .55, .5)], gears: [around(6, .95), around(8, .38)], coins: [around(16, .9), around(8, .45)], screen: bars,
-  paths: [[[-.9, 0], [-.2, 0], [.9, -.8]], [[-.2, 0], [.9, 0]], [[-.2, 0], [.9, .8]]], telescope: [Array.from({ length: 11 }, (_, i) => { const a = i / 10 * TAU - TAU / 4, r = i % 2 ? .42 : 1; return [Math.cos(a) * r, Math.sin(a) * r]; })], shield: [[[0, 1], [-.75, .2], [-.75, -.8], [0, -1], [.75, -.8], [.75, .2], [0, 1]]],
+  paths: [[[-.9, 0], [-.2, 0], [.9, -.8]], [[-.2, 0], [.9, 0]], [[-.2, 0], [.9, .8]]], outlook: [[[-.7, .9], [-.7, -.1]], [[-.95, .6], [-.45, .6], [-.45, .15], [-.95, .15], [-.95, .6]], [[0, .2], [.9, -.9]], [[0, .2], [.9, .3]]], shield: [[[0, 1], [-.75, .2], [-.75, -.8], [0, -1], [.75, -.8], [.75, .2], [0, 1]]],
   hexagon: [around(6, .95, 0, 0, TAU / 12)], modules: [around(6, .95, 0, 0, TAU / 12)], relay: [[[-.9, 0], [.9, 0]], [[.3, -.6], [.9, 0], [.3, .6]]], trolley: [[[-.5, .9], [-.5, -.7], [.5, -.7], [.5, .9], [-.5, .9]], [[-.5, -.7], [0, -1], [.5, -.7]]], umbrella: [drop], barrel: [drop], steps: [[[-.9, .8], [-.3, .8], [-.3, .2], [.3, .2], [.3, -.4], [.9, -.4], [.9, -1]]],
   comb: [around(6, .95, 0, 0, TAU / 12)], group: [[[-.8, .9], [-.8, -.1], [-.1, -.1], [-.1, .9]], [[-.1, -.1], [-.1, -1], [.7, -1], [.7, .9], [-.8, .9]]], envelope: [[[-1, .65], [-1, -.65], [1, -.65], [1, .65], [-1, .65]], [[-1, -.65], [0, .15], [1, -.65]]],
 };

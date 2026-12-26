@@ -49,9 +49,23 @@ let pos = 0, at = -1, dots, words;
 const chapters = steps.flatMap((s, k) => s.dataset.chapter ? [{ name: s.dataset.chapter, from: k }] : []); chapters.forEach((c, n) => { c.to = (chapters[n + 1]?.from ?? steps.length) - 1; });
 const roomy = matchMedia('(min-width:821px) and (min-height:600px)'), foot = () => chapters.length && roomy.matches ? 40 : 0;
 const key = (box, text, k, cls = '') => { const b = box.appendChild(document.createElement('button')); b.textContent = text; b.className = cls; b.onclick = () => lead(k); return b; };
+let subs, picker, pick, inside = -1; const choose = on => { if (picker) { picker.classList.toggle('show', on); pick.setAttribute('aria-expanded', on); } };
+/* the sections of the chapter on screen: in a row on a wide page, in a list that opens on a small one */
+const sections = i => {
+  const n = chapters.findIndex(c => i >= c.from && i <= c.to), c = chapters[n]; if (!c) return;
+  if (n !== inside) {
+    inside = n; subs.replaceChildren(); picker.innerHTML = `<h3>${c.name}</h3><div></div>`; c.subs = [];
+    for (let k = c.from; k <= c.to; k++) c.subs.push([c.to > c.from && key(subs, steps[k].dataset.short || steps[k].dataset.name, k), key(picker.lastChild, steps[k].dataset.name, k)]);
+    key(picker, 'All chapters', steps.length, 'chapters');
+  }
+  c.subs.forEach((pair, k) => pair.forEach(b => b && (k === i - c.from ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')))); pick.textContent = c.to > c.from ? `${c.name}, ${i - c.from + 1} of ${c.to - c.from + 1}` : c.name;
+};
 if (chapters.length) {
   story.classList.add('lined'); const line = way.appendChild(document.createElement('nav')); line.className = 'line'; line.setAttribute('aria-label', 'Chapters'); chapters.forEach(c => { c.key = key(line, c.name, c.from); });
-  key(way, 'Timeline', steps.length, 'all').setAttribute('aria-label', 'Timeline: jump to another chapter');
+  subs = way.insertBefore(document.createElement('nav'), line); subs.className = 'subs'; subs.setAttribute('aria-label', 'Sections of this chapter');
+  picker = scene.appendChild(document.createElement('nav')); picker.className = 'picker'; picker.setAttribute('aria-label', 'Sections of this chapter'); picker.onclick = e => e.stopPropagation();
+  pick = key(way, '', 0, 'all'); pick.setAttribute('aria-expanded', 'false'); pick.onclick = e => { e.stopPropagation(); choose(!picker.classList.contains('show')); if (picker.classList.contains('show')) card.close(); };
+  document.addEventListener('click', () => choose(false)); document.addEventListener('keydown', e => { if (e.key === 'Escape' && picker.classList.contains('show')) { choose(false); pick.focus(); } });
   const end = document.createElement('nav'); end.className = 'times'; end.setAttribute('aria-label', 'Timeline'); $('footer').prepend(end); end.innerHTML = '<h2>Jump to any part</h2><ol></ol>';
   chapters.forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
 }
@@ -67,6 +81,7 @@ function read() {
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
   const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
   chapters.forEach(c => { const on = i >= c.from && i <= c.to; c.key.style.setProperty('--f', i > c.to ? 1 : on ? (i - c.from + 1) / (c.to - c.from + 1) : 0); on ? c.key.setAttribute('aria-current', 'true') : c.key.removeAttribute('aria-current'); });
+  sections(i);
   let here; links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
 }
 
@@ -74,14 +89,14 @@ function read() {
    and the next gesture counts once that object stands */
 let gliding = 0, goal = 0, arrived = 0, tidying = 0, finger = null, touching = false;
 const lead = (k, jump) => {
-  goal = k = Math.min(END, Math.max(0, k)); cancelAnimationFrame(gliding); gliding = 0; card.close();
+  goal = k = Math.min(END, Math.max(0, k)); cancelAnimationFrame(gliding); gliding = 0; card.close(); choose(false);
   const from = scrollY, far = stop(k) - from, time = Math.min(1900, 850 + Math.abs(far) / length() * 90), land = () => { gliding = 0; arrived = performance.now(); }; let t0 = 0;
   if (jump || calm.matches || Math.abs(far) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
   const go = t => { t0 ||= t; const u = Math.min(1, (t - t0) / time); scrollTo({ top: from + far * u * u * (3 - 2 * u), behavior: 'instant' }); if (u < 1) gliding = requestAnimationFrame(go); else land(); };
   gliding = requestAnimationFrame(go);
 };
 const forming = () => gliding || performance.now() < arrived + 350, step = d => forming() || lead(near() + d), held = () => (window.visualViewport?.scale ?? 1) < 1.02;
-const own = e => { const c = e.target.closest?.('.detail,.menu.show'); return c && c.scrollHeight > c.clientHeight + 2; };
+const own = e => { const c = e.target.closest?.('.detail,.picker,.menu.show'); return c && c.scrollHeight > c.clientHeight + 2; };
 let lastT = 0, lastD = 0, sum = 0;
 addEventListener('wheel', e => {
   if (!held() || own(e) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault();
