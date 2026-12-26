@@ -104,6 +104,23 @@ const OBJECTS = {
     }
     return [[34, 46, 0], [48, 6, 0], [34, -40, 0]];
   },
+  /* a change of today goes through the strategy into the contracts, while a rough sea tests them from below */
+  contracts(T) {
+    T.part = 1; for (const z of [-2, 2]) T.path([[-54, 5, z], [-35, 5, z], [-35, 26, z], [-54, 26, z]], NAVY, 1.1, true); T.line([-54, 20.5, 2], [-35, 20.5, 2], NAVY, 1); for (const x of [-49.5, -39.5]) T.line([x, 23, 2], [x, 29.5, 2], NAVY, 1.2); T.path([[-51, 9, 3], [-46.5, 13, 3], [-43.5, 10.5, 3], [-38, 17.5, 3]], RED, 1.35); T.path([[-42.5, 17.5, 3], [-38, 17.5, 3], [-38, 13, 3]], RED, 1.35); /* a page of the calendar, with a line that moved */
+    const X = -15, Y = 16, six = r => Array.from({ length: 6 }, (_, i) => [X + Math.cos(i * TAU / 6 + TAU / 12) * r, Y + Math.sin(i * TAU / 6 + TAU / 12) * r]); T.part = 2; for (const z of [-5, 5]) T.path(six(14).map(q => [...q, z]), AMBER, 1.15, true); six(14).forEach(q => T.line([...q, -5], [...q, 5], AMBER)); T.path([[X - 6, Y - 6, 0], [X + 1.6, Y - 1.6, 0], [X + 6, Y + 6, 0], [X - 1.6, Y + 1.6, 0]], NAVY, 1.1, true);
+    T.part = 3; const C = [[13, 14, -10, BLUE], [30, 22, 0, NAVY], [47, 14, 10, BLUE]]; C.forEach(([x, y, z, c], n) => { const from = T.out.length; for (const d of [-1.2, 1.2]) T.path([[x - 7.5, y - 14, z + d], [x + 7.5, y - 14, z + d], [x + 7.5, y + 10, z + d], [x + 3.5, y + 14, z + d], [x - 7.5, y + 14, z + d]], c, 1.05, true); [9, 5, 1].forEach((v, i) => T.line([x - 4.5, y + v, z + 1.5], [x + [1, 4.5, 3][i], y + v, z + 1.5], c, .95)); T.disc(x + 2.5, y - 7, z + 1.5, 3, n === 1 ? AMBER : RED, 1.05, 'z', T.s * .95); for (let i = from; i < T.out.length; i++) T.out[i][5] = 200 + n; });
+    const sea = (x, z, t) => -24 + Math.sin(x * .13 - t * .0016) * 5.5 + Math.sin(x * .05 + z * .12 + t * .0011) * 3.5; T.part = 4; const g = T.s * 1.7; for (let x = -56; x <= 56; x += g) for (let z = -22; z <= 22; z += g) { T.dot(x, sea(x, z, 0), z, Math.abs(z) > 22 - g ? RED : z > 0 ? BLUE : NAVY, Math.abs(z) > 22 - g ? 1.1 : .8); T.out[T.out.length - 1][5] = 300; }
+    T.part = 0; const legs = [[[-31, 16, 0], [-29, 16, 0]], ...C.map(([x, y, z]) => [[-1, 16, 0], [mix(-1, x, .45), y > 20 ? 40 : -3, z * .6], [x, y > 20 ? 37.5 : -1.5, z]])]; legs.forEach(w => T.path(w, NAVY, .7));
+    const go = travel(T, [{ part: 0, R: 2.6, c: RED, r: 1.15, at: 0, time: 3.4, way: [[-36, 16, 4], [-28, 16, 4], [-18, 16, 4]] }, ...legs.slice(1).map((way, i) => ({ part: 0, R: 2.4, c: AMBER, r: 1.15, at: i * .3, time: 4.5, way }))]);
+    T.move = (q, t) => q[5] === 300 ? [q[0], sea(q[0], q[2], t), q[2]] : q[5] >= 200 ? [q[0], q[1] + Math.sin(t * .0016 - q[5] * 1.1) * 1.8, q[2]] : go(q, t); return [[-44, 37, 0], [-15, -4, 0], [48, 37, 8], [-30, -44, 20]];
+  },
+  /* the result on a screen, and three answers under it */
+  decide(T) {
+    T.part = 1; for (const z of [-3, 3]) { T.path([[-43, -8, z], [43, -8, z], [43, 46, z], [-43, 46, z]], NAVY, 1.15, true); } T.path([[-39, -4, 3], [39, -4, 3], [39, 42, 3], [-39, 42, 3]], BLUE, .65, true); for (const x of [-43, 43]) for (const y of [-8, 46]) T.line([x, y, -3], [x, y, 3], NAVY);
+    const from = [-31, 16, 4]; ball(T, ...from, 3, NAVY, 1.1); [[34, RED], [18, AMBER], [3, BLUE]].forEach(([y, c]) => { let q = from; for (let u = .06; u <= 1.001; u += .06) { const o = [-31 + u * 56, mix(16, y, u ** 1.4) + Math.sin(u * 7 + y) * 1.4 * u, 4]; T.line(q, o, c, 1.05); q = o; } ball(T, ...q, 2.8, c, 1.1); }); T.line([-31, 1, 4], [-31, 38, 4], BLUE, .65);
+    const B = [[-29, RED], [0, AMBER], [29, NAVY]]; B.forEach(([x, c], i) => { T.part = i + 2; for (const z of [-3, 3]) T.ring(x, -33, z, 12, c, 1.15, 'z'); T.ring(x, -33, 3, 9.5, c, .6, 'z'); if (i === 0) T.path([[x - 5, -33, 4], [x - 1.5, -37, 4], [x + 5.5, -28.5, 4]], c, 1.5); if (i === 1) for (const [v, k] of [[4, 2], [0, -2.5], [-4, 1]]) { T.line([x - 5.5, -33 + v, 4], [x + 5.5, -33 + v, 4], c, 1); ball(T, x + k, -33 + v, 5, 1.5, NAVY, 1.1); } if (i === 2) for (const k of [-1, 1]) T.line([x - 4.2, -33 - 4.2 * k, 4], [x + 4.2, -33 + 4.2 * k, 4], c, 1.5); });
+    T.part = 0; const ways = B.map(([x]) => [[x * .8, -8, 0], [x * .93, -14, 0], [x, -20, 0]]); ways.forEach(w => T.path(w, NAVY, .7)); T.move = travel(T, ways.map((way, i) => ({ part: 0, R: 2.1, c: B[i][1], r: 1.15, at: i * .33, time: 3, way }))); return [[0, 54, 0], [-29, -54, 0], [0, -54, 0], [29, -54, 0]];
+  },
   /* a forecast: looking further than today */
   telescope(T) {
     const from = T.out.length, tube = (a, b, R, c, r) => { for (let x = a; x <= b; x += T.s) T.ring(x, 0, 0, R, c, r, 'x'); T.ring(a, 0, 0, R, c, 1.05, 'x'); T.ring(b, 0, 0, R, c, 1.05, 'x'); };
@@ -161,12 +178,25 @@ const OBJECTS = {
     T.part = 2; T.turned(0, 0, 0, [[1.3, -36], [1.3, 46]], NAVY, .9); T.part = 3; const hook = []; for (let i = 0; i <= 16; i++) { const a = Math.PI + i / 16 * Math.PI; hook.push([7 + Math.cos(a) * 7, -36 + Math.sin(a) * 8, 0]); } T.path(hook, RED, 1.2);
     return [[0, 51, 0], [-24, -14, 0], [34, -38, 0]];
   },
-  /* the range of products */
-  products(T) {
-    T.part = 2; T.turned(0, 0, 4, [[1, -46], [13, -46], [13, 4], [11, 13], [5, 22], [4.6, 36], [6, 36], [6, 42], [1, 42]], h => h > 35 ? NAVY : h > -30 && h < -8 ? RED : BLUE, h => h > -30 && h < -8 || h > 35 ? 1 : .72);
-    T.part = 1; T.turned(-33, 0, 0, [[1, -46], [13.5, -46], [14.5, -43], [14.5, -8], [12.5, -5], [1, -5]], h => h > -36 && h < -16 ? AMBER : NAVY, h => h > -36 && h < -16 ? 1 : .72);
-    T.part = 3; T.box(33, -20, 0, 27, 52, 18, NAVY, .5); T.box(33, -18, 0, 27.4, 15, 18.4, RED, .7);
-    return [[-33, 5, 0], [0, 51, 0], [33, 14, 0]];
+  /* the portfolio: an investment wallet with three cards, and above it what a company may hold, whatever its industry */
+  wallet(T) {
+    const round = (w, h, r) => [[-w, -h, 1, 1], [w, -h, -1, 1], [w, h, -1, -1], [-w, h, 1, -1]].flatMap(([x, y, a, b], k) => [0, .5, 1].map(u => { const q = [Math.PI, -TAU / 4, 0, TAU / 4][k] + u * TAU / 4; return [x + a * r + Math.cos(q) * r, y + b * r + Math.sin(q) * r]; }));
+    T.part = 0; const flat = (w, h, y, z, c, r) => T.path(round(w, h, 5).map(([a, b]) => [a, b + y, z]), c, r, true); flat(42, 23, -29, -8, NAVY, .9); flat(42, 19, -33, 8, NAVY, 1.2); flat(39, 16, -33, 8.5, BLUE, .6);
+    for (const x of [-42, 42]) for (const y of [-46, -36, -26, -16]) T.line([x, y, -8], [x, y, 8], NAVY, .8); for (let x = -38; x <= 38; x += 7.6) T.line([x, -52, -8], [x, -52, 8], NAVY, .7); const g = T.s * 2.1; for (let x = -38; x <= 38; x += g) for (let y = -47; y <= -18; y += g) T.dot(x, y, 8, BLUE, .55);
+    for (const z of [9, 11]) T.path([[42, -27, z], [25, -27, z], [21, -33, z], [25, -39, z], [42, -39, z]], RED, 1.1); T.disc(28, -33, 11, 2.8, AMBER, 1.1, 'z', T.s * .9);
+    /* the cards: a shield, a line that rises, and one that turns back up */
+    [[-23, .16, 2, BLUE, [[0, 7], [-5, 4], [-5, -2], [0, -7], [5, -2], [5, 4], [0, 7]]], [0, 0, 7, AMBER, [[-6, -6], [-2, -1], [1, -3], [6, 6], [1.5, 5], [6, 6], [6.5, 1]]], [23, -.16, 2, RED, [[-6, 6], [-1, -5], [2, -2], [6, 5]]]].forEach(([x, a, y, c, mark], i) => { T.part = i + 2; const c1 = Math.cos(a), d = Math.sin(a), at = ([u, v], z) => [x + u * c1 - v * d, y + u * d + v * c1, z], Z = (i - 1) * 4; for (const z of [Z - .8, Z + .8]) T.path(round(11, 21, 3).map(q => at([q[0], q[1] - 13], z)), c, 1.1, true); T.path(mark.map(([u, v]) => at([u, v - 4], Z + 1)), NAVY, 1.15); for (let u = -8; u <= 8; u += 4) for (let v = -30; v <= 4; v += 4) T.dot(...at([u, v], Z), c, .6); });
+    /* what it holds: insurance, property, energy, retail and technology */
+    const H = [-45, -23, 0, 23, 45].map(x => [x, 44 - (x / 45) ** 2 * 11]), from = T.out.length; T.part = 1; let [x, y] = H[0];
+    for (let q = .25; q <= 1.5; q += T.s / 10) T.ring(x, y - 2 + Math.cos(q) * 9, 0, Math.sin(q) * 9.5, q % .5 < .25 ? RED : BLUE, .95); T.line([x, y - 9, 0], [x, y + 9, 0], NAVY, 1); T.path([[x, y - 9, 0], [x + 1.5, y - 11, 0], [x + 3.5, y - 9, 0]], NAVY, 1);
+    [x, y] = H[1]; T.box(x - 2, y, 0, 9, 21, 8, NAVY, .7); T.box(x + 5.5, y - 4, 0, 6, 13, 7, BLUE, .7);
+    [x, y] = H[2]; T.turned(x, y, 0, [[.6, 12], [3, 6], [6.6, 0], [7.4, -4], [6, -8], [2.5, -10.5], [.6, -11]], AMBER, 1);
+    [x, y] = H[3]; for (const [w, v, d] of [[9.5, 2, 6], [8.4, -3.5, 5.3], [7.2, -9, 4.6]]) T.path([[x - w, y + v, -d], [x + w, y + v, -d], [x + w, y + v, d], [x - w, y + v, d]], RED, .95, true); for (const u of [-1, -.33, .33, 1]) for (const e of [-1, 1]) T.line([x + u * 9.5, y + 2, e * 6], [x + u * 7.2, y - 9, e * 4.6], RED, .75); T.path(Array.from({ length: 9 }, (_, k) => [x - Math.cos(k / 8 * Math.PI) * 8.5, y + 2 + Math.sin(k / 8 * Math.PI) * 9, 0]), NAVY, 1.1);
+    [x, y] = H[4]; T.box(x, y, 0, 13, 13, 4, BLUE, .75); T.path([[x - 3, y - 3, 3], [x + 3, y - 3, 3], [x + 3, y + 3, 3], [x - 3, y + 3, 3]], AMBER, 1.1, true); for (const u of [-4, 0, 4]) for (const e of [-1, 1]) { T.line([x + u, y + e * 6.5, 0], [x + u, y + e * 10, 0], NAVY, .95); T.line([x + e * 6.5, y + u, 0], [x + e * 10, y + u, 0], NAVY, .95); }
+    for (let i = from; i < T.out.length; i++) T.out[i][5] = 100;
+    T.part = 0; const ways = H.map(([a, b]) => [[a, b - 13, 0], [a * .8, 12 + (b - 13 - 12) * .4, 0], [a * .55, -8, 0]]), go = travel(T, ways.map((way, i) => ({ part: 0, R: 2, c: AMBER, r: 1.1, at: (i * .37) % 1, time: 6, way })));
+    T.move = (q, t) => { if (q[5] !== 100) return go(q, t); const i = Math.round(q[0] / 22.5); return [q[0], q[1] + Math.sin(t * .0011 + i * 1.3) * 1.6, q[2]]; };
+    return [[-47, 11, 0], [-27, 24, 0], [0, 25, 0], [29, 24, 0]];
   },
   screen(T) {
     T.box(0, 10, 0, 100, 64, 7, NAVY, 0); T.box(0, 10, 0, 94, 58, 7, BLUE, 0); [[-29, 23, 28, 24, RED], [17, 23, 52, 24, BLUE], [-17, -5, 52, 22, NAVY], [29, -5, 28, 22, AMBER]].forEach(([x, y, w, h, c], i) => { T.part = i + 1; T.box(x, y, 8, w, h, 6, c, .6); }); T.part = 0;
@@ -279,7 +309,7 @@ const blocks = (x, z, d, t) => { const k = hash(Math.floor(x * 9), Math.floor(z 
 const FLOORS = {
   pencil: (x, z, d, t) => { const row = Math.floor(z * 12.99), on = row % 3 === 1, to = (t * .22 + row * .27) % 1.6 * 2 - 1; return [on && x < to ? Math.sin(x * 34 + row) * .16 : 0, on && Math.abs(x - to) < .04 ? RED : BLUE, on && x < to ? 1 : .35]; }, /* lines being written */
   compass: (x, z, d, t) => [Math.sin(d * 15 - t) * .2, Math.sin(d * 15 - t) > .8 ? RED : BLUE, .65], /* the lines of a map */
-  products: (x, z, d, t) => { const row = Math.floor(z * 3.99), k = Math.floor(x * 12 + row * .5 + t * .15); return [hash(k, row) > .3 ? .3 : 0, hash(k, row) > .3 ? quarter(hash(row, k)) : BLUE, hash(k, row) > .3 ? .8 : .4]; }, /* goods on shelves */
+  wallet: (x, z, d, t) => { const h = Math.max(0, Math.sin(d * 11 - t * .8)) ** 3; return [h * .22, h > .6 ? AMBER : BLUE, .5 + h * .35]; }, /* circles around the wallet */
   scales: (x, z, d, t) => [x * Math.sin(t * .55) * .7, x * Math.sin(t * .55) > .3 ? AMBER : BLUE, .65], /* a floor that tips and comes back */
   positions: (x, z) => { const k = x < -.1 ? 0 : x < .45 ? 1 : 2; return [k * .42, [BLUE, RED, AMBER][k], .65]; }, /* three levels of price */
   pin: (x, z, d, t) => { const h = wave(d, (t * .22) % 1.4, .08); return [h * .35, h > .4 ? RED : (Math.floor(x * 8 + 9) + Math.floor(z * 3.9)) % 2 ? BLUE : NAVY, .5 + h * .5]; }, /* streets, and a signal from the pin */
@@ -301,15 +331,15 @@ const FLOORS = {
 const around = (n, r, x = 0, y = 0, a = 0) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos(i / n * TAU + a) * r, y + Math.sin(i / n * TAU + a) * r]);
 const drop = [[0, -1], ...Array.from({ length: 13 }, (_, i) => { const a = -.45 + i / 12 * (Math.PI + .9); return [Math.cos(a) * .62, .3 + Math.sin(a) * .62]; }), [0, -1]], bars = [[-.7, .9, .1], [0, .9, -.4], [.7, .9, -.9]].map(([x, a, b]) => [[x, a], [x, b]]);
 const SIGNS = {
-  pencil: bars, compass: [[[0, 1], [0, -1]], [[-.6, -.3], [0, -1], [.6, -.3]]], products: [[[-.4, 1], [-.4, -.2], [-.15, -.5], [-.15, -1], [.15, -1], [.15, -.5], [.4, -.2], [.4, 1], [-.4, 1]]],
+  pencil: bars, compass: [[[0, 1], [0, -1]], [[-.6, -.3], [0, -1], [.6, -.3]]], wallet: [[[-.9, -.5], [.9, -.5], [.9, .7], [-.9, .7], [-.9, -.5]], [[.9, -.05], [.3, -.05], [.3, .3], [.9, .3]]],
   scales: [around(16, .9), [[0, -.4], [0, .4]]], positions: [[[-.55, 1], [.55, 1], [.55, -.3], [0, -1], [-.55, -.3], [-.55, 1]], around(5, .16, 0, -.35)], pin: [[[0, 1], [-.6, -.1], [-.55, -.6], [0, -1], [.55, -.6], [.6, -.1], [0, 1]], around(6, .2, 0, -.4)],
   calculator: [[[.7, -.8], [-.7, .8]], around(8, .3, -.55, -.5), around(8, .3, .55, .5)], gears: [around(6, .95), around(8, .38)], coins: [around(16, .9), around(8, .45)], screen: bars,
   paths: [[[-.9, 0], [-.2, 0], [.9, -.8]], [[-.2, 0], [.9, 0]], [[-.2, 0], [.9, .8]]], telescope: [Array.from({ length: 11 }, (_, i) => { const a = i / 10 * TAU - TAU / 4, r = i % 2 ? .42 : 1; return [Math.cos(a) * r, Math.sin(a) * r]; })], shield: [[[0, 1], [-.75, .2], [-.75, -.8], [0, -1], [.75, -.8], [.75, .2], [0, 1]]],
   hexagon: [around(6, .95, 0, 0, TAU / 12)], modules: [around(6, .95, 0, 0, TAU / 12)], relay: [[[-.9, 0], [.9, 0]], [[.3, -.6], [.9, 0], [.3, .6]]], trolley: [[[-.5, .9], [-.5, -.7], [.5, -.7], [.5, .9], [-.5, .9]], [[-.5, -.7], [0, -1], [.5, -.7]]], umbrella: [drop], barrel: [drop], steps: [[[-.9, .8], [-.3, .8], [-.3, .2], [.3, .2], [.3, -.4], [.9, -.4], [.9, -1]]],
   comb: [around(6, .95, 0, 0, TAU / 12)], group: [[[-.8, .9], [-.8, -.1], [-.1, -.1], [-.1, .9]], [[-.1, -.1], [-.1, -1], [.7, -1], [.7, .9], [-.8, .9]]], envelope: [[[-1, .65], [-1, -.65], [1, -.65], [1, .65], [-1, .65]], [[-1, -.65], [0, .15], [1, -.65]]],
 };
-Object.assign(FLOORS, { levels: ripple, bridge: FLOORS.steps, engine: FLOORS.gears, execution: FLOORS.relay, involved: blocks });
-Object.assign(SIGNS, { levels: [around(12, .6, -.25, -.25), [[.2, .2], [.9, .9]]], bridge: [[[-.8, .9], [-.8, -.1]], [[-.3, -.1], [-.3, -.8]], [[.2, -.8], [.2, -.3]], [[.7, -.3], [.7, .9]]], engine: [around(6, .95, 0, 0, TAU / 12), around(8, .4)], execution: [Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU * .8; return [Math.cos(a) * .8, Math.sin(a) * .8]; }), [[.55, -.95], [.25, -.76], [.5, -.4]]], involved: [around(9, .35, 0, -.5), Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i / 8 * Math.PI; return [Math.cos(a) * .75, .8 + Math.sin(a) * .75]; })] });
+Object.assign(FLOORS, { contracts: FLOORS.shield, decide: blocks, levels: ripple, bridge: FLOORS.steps, engine: FLOORS.gears, execution: FLOORS.relay, involved: blocks });
+Object.assign(SIGNS, { contracts: [[[-.6, -.95], [.25, -.95], [.6, -.55], [.6, .95], [-.6, .95], [-.6, -.95]], [[-.3, -.1], [.3, -.1]], [[-.3, .3], [.2, .3]]], decide: [around(14, .9), [[-.4, 0], [-.1, .35], [.45, -.35]]], levels: [around(12, .6, -.25, -.25), [[.2, .2], [.9, .9]]], bridge: [[[-.8, .9], [-.8, -.1]], [[-.3, -.1], [-.3, -.8]], [[.2, -.8], [.2, -.3]], [[.7, -.3], [.7, .9]]], engine: [around(6, .95, 0, 0, TAU / 12), around(8, .4)], execution: [Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU * .8; return [Math.cos(a) * .8, Math.sin(a) * .8]; }), [[.55, -.95], [.25, -.76], [.5, -.4]]], involved: [around(9, .35, 0, -.5), Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i / 8 * Math.PI; return [Math.cos(a) * .75, .8 + Math.sin(a) * .75]; })] });
 /* n dots at even distances along the lines of a sign */
 const trace = (lines, n) => { const legs = lines.flatMap(q => q.slice(1).map((b, i) => [q[i], b, Math.hypot(b[0] - q[i][0], b[1] - q[i][1])])), all = legs.reduce((v, l) => v + l[2], 0); return Array.from({ length: n }, (_, i) => { let u = i / n * all, k = 0; while (u > legs[k][2] && k < legs.length - 1) u -= legs[k++][2]; const [a, b, L] = legs[k]; return [mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)]; }); };
 
