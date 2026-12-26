@@ -1,14 +1,6 @@
 /* The Hexagon System as a living cell: the objects of hexagon-cell.html, made with the tools of dots.js */
 {
-const { OBJECTS, FLOORS, SIGNS, around, seeded, mix, colours: { NAVY, BLUE, PALE, RED, AMBER } } = Dots, TAU = Math.PI * 2;
-/* even dots on a ball. open leaves a window towards the reader, so the inside shows */
-const LOOK = [.4, .22, .89];
-function ball(T, x, y, z, R, c, r = .6, open = 2, gap = T.s) {
-  const n = Math.max(6, Math.round(4 * Math.PI * R * R / (gap * gap))); for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - v * v), a = i * 2.39996, d = [Math.cos(a) * q, v, Math.sin(a) * q]; if (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2] < open) T.dot(x + d[0] * R, y + d[1] * R, z + d[2] * R, c, r); }
-  if (open > 1) return; /* the rim of the window */
-  const u = [LOOK[2], 0, -LOOK[0]], L = Math.hypot(...u), e = u.map(q => q / L), f = [LOOK[1] * e[2] - LOOK[2] * e[1], LOOK[2] * e[0] - LOOK[0] * e[2], LOOK[0] * e[1] - LOOK[1] * e[0]], w = Math.sqrt(1 - open * open), m = Math.round(TAU * w * R / T.s);
-  for (let i = 0; i < m; i++) { const a = i / m * TAU, p = [0, 1, 2].map(k => LOOK[k] * open + (e[k] * Math.cos(a) + f[k] * Math.sin(a)) * w); for (const k of [1, .94]) T.dot(x + p[0] * R * k, y + p[1] * R * k, z + p[2] * R * k, c, 1); }
-}
+const { OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } } = Dots, TAU = Math.PI * 2;
 /* the two strands of DNA and the steps between them */
 function helix(T, x, y, z, R, h, turns, c1, c2, step, r = 1) {
   const n = Math.round(Math.hypot(h, turns * TAU * R) / T.s); for (let i = 0; i <= n; i++) { const a = i / n * turns * TAU, v = y + h * (i / n - .5); T.dot(x + Math.cos(a) * R, v, z + Math.sin(a) * R, c1, r); T.dot(x - Math.cos(a) * R, v, z - Math.sin(a) * R, c2, r); }
@@ -20,13 +12,6 @@ function capsule(T, x, y, z, L, R, a, c, folds, open = .5) {
   if (folds) { const w = T.part; T.part = folds.part ?? w; for (let i = 0; i < folds.n; i++) { const u = mix(-half, half, folds.n > 1 ? i / (folds.n - 1) : .5), q = i % 2 ? 1 : -1; for (let v = -R * .8; v <= R * .45; v += T.s) { const k = Math.sqrt(Math.max(0, (R * .86) ** 2 - v * v)); for (const e of [-1, 1]) T.line([u + e * R * .07, v * q, -k], [u + e * R * .07, v * q, k * .8], folds.c, .7, T.s * 1.5); } } T.part = w; }
   const c1 = Math.cos(a), d1 = Math.sin(a); for (let i = from; i < T.out.length; i++) { const p = T.out[i], u = p[0], v = p[1]; p[0] = x + u * c1 - v * d1; p[1] = y + u * d1 + v * c1; p[2] += z; }
 }
-/* dots that travel: each belongs to a small bubble (tag) and the bubble follows a line of points */
-const along = (ps, u) => { const q = Math.max(0, Math.min(.9999, u)) * (ps.length - 1), i = Math.floor(q), f = q - i; return [0, 1, 2].map(k => mix(ps[i][k], ps[i + 1][k], f)); };
-function travel(T, bubbles) {
-  bubbles.forEach((b, n) => { T.part = b.part; const from = T.out.length; ball(T, 0, 0, 0, b.R, b.c, b.r ?? .95, 2, T.s * .85); if (b.tail) { T.line([0, -b.R, 0], [0, -15, 0], NAVY, 1); for (const q of [-1, 1]) T.line([0, -8, 0], [q * 5, -8, 0], NAVY, .9); } for (let i = from; i < T.out.length; i++) { T.out[i][5] = n + 1; const at = along(b.way, b.at); T.out[i].push(...T.out[i].slice(0, 3)); for (let k = 0; k < 3; k++) T.out[i][k] += at[k]; } }); T.part = 0;
-  return (q, t) => { if (!q[5]) return [q[0], q[1], q[2]]; const b = bubbles[q[5] - 1], u = (b.at + t * .001 / b.time) % 1, at = along(b.way, u), k = Math.min(1, u * 9, (1 - u) * 9); return [at[0] + q[7] * k, at[1] + q[8] * k, at[2] + q[9] * k]; };
-}
-
 /* the whole cell. p gives the part number of each organelle, and at the places of the labels */
 function whole(T, p, at, bubbles) {
   T.part = p.skeleton; const r = seeded(4); for (let i = 0; i < 16; i++) { const a = i * 2.39996, v = 1 - 2 * (i + .5) / 16, q = Math.sqrt(1 - v * v), d = [Math.cos(a) * q, v, Math.sin(a) * q]; if (d[2] < .75) T.line(d.map((k, n) => k * 18 + [-9, 5, -4][n]), d.map(k => k * 47), BLUE, .5, T.s * 1.25); }

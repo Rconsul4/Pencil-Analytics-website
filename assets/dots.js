@@ -43,6 +43,21 @@ function pen(s) {
 }
 const inside = (ps, x, y) => { let on = false; for (let i = 0, j = ps.length - 1; i < ps.length; j = i++) { const [a, b] = ps[i], [c, d] = ps[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) on = !on; } return on; };
 
+/* even dots on a ball. open leaves a window towards the reader, so the inside shows */
+const LOOK = [.4, .22, .89];
+function ball(T, x, y, z, R, c, r = .6, open = 2, gap = T.s) {
+  const n = Math.max(6, Math.round(4 * Math.PI * R * R / (gap * gap))); for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - v * v), a = i * 2.39996, d = [Math.cos(a) * q, v, Math.sin(a) * q]; if (d[0] * LOOK[0] + d[1] * LOOK[1] + d[2] * LOOK[2] < open) T.dot(x + d[0] * R, y + d[1] * R, z + d[2] * R, c, r); }
+  if (open > 1) return; /* the rim of the window */
+  const u = [LOOK[2], 0, -LOOK[0]], L = Math.hypot(...u), e = u.map(q => q / L), f = [LOOK[1] * e[2] - LOOK[2] * e[1], LOOK[2] * e[0] - LOOK[0] * e[2], LOOK[0] * e[1] - LOOK[1] * e[0]], w = Math.sqrt(1 - open * open), m = Math.round(TAU * w * R / T.s);
+  for (let i = 0; i < m; i++) { const a = i / m * TAU, p = [0, 1, 2].map(k => LOOK[k] * open + (e[k] * Math.cos(a) + f[k] * Math.sin(a)) * w); for (const k of [1, .94]) T.dot(x + p[0] * R * k, y + p[1] * R * k, z + p[2] * R * k, c, 1); }
+}
+/* dots that travel: each belongs to a small bubble (tag) and the bubble follows a line of points */
+const along = (ps, u) => { const q = Math.max(0, Math.min(.9999, u)) * (ps.length - 1), i = Math.floor(q), f = q - i; return [0, 1, 2].map(k => mix(ps[i][k], ps[i + 1][k], f)); };
+function travel(T, bubbles) {
+  bubbles.forEach((b, n) => { T.part = b.part; const from = T.out.length; ball(T, 0, 0, 0, b.R, b.c, b.r ?? .95, 2, T.s * .85); if (b.tail) { T.line([0, -b.R, 0], [0, -15, 0], NAVY, 1); for (const q of [-1, 1]) T.line([0, -8, 0], [q * 5, -8, 0], NAVY, .9); } for (let i = from; i < T.out.length; i++) { T.out[i][5] = n + 1; const at = along(b.way, b.at); T.out[i].push(...T.out[i].slice(0, 3)); for (let k = 0; k < 3; k++) T.out[i][k] += at[k]; } }); T.part = 0;
+  return (q, t) => { if (!q[5]) return [q[0], q[1], q[2]]; const b = bubbles[q[5] - 1], u = (b.at + t * .001 / b.time) % 1, at = along(b.way, u), k = Math.min(1, u * 9, (1 - u) * 9); return [at[0] + q[7] * k, at[1] + q[8] * k, at[2] + q[9] * k]; };
+}
+
 /* ---------- the objects. Each returns the places of its labels, in the order of its parts: [x, y, z] ---------- */
 const OBJECTS = {
   /* three price tags on their posts: where your price stands between the others */
@@ -201,6 +216,49 @@ const OBJECTS = {
     at.forEach(([x, y], i) => { T.part = i + 1; const P = six(x, y, R), d = i ? 5 : 9; for (const z of [-d, d]) { T.path(P.map(q => [...q, z]), C[i], 1.05, true); T.path(six(x, y, R * .82).map(q => [...q, z]), C[i], .6, true); } P.forEach(q => T.line([...q, -d], [...q, d], C[i], .9)); });
     return at.map(([x, y], i) => [x, y, i ? 6 : 10]);
   },
+  /* from the whole company down to one sale: a tree of levels, and a lens on the place where a change began */
+  levels(T) {
+    const rows = [[[0, 0]], [[-24, 0], [0, 0], [24, 0]], [[-40, 0], [-20, 0], [0, 0], [20, 0], [40, 0]], [[-46, 0], [-30.6, 0], [-15.3, 0], [0, 0], [15.3, 0], [30.6, 0], [46, 0]]], Y = [42, 15, -12, -39], S = [17, 12, 9, 6.5], way = [[0, 0], [1, 2], [2, 3], [3, 4]], at = ([r, n]) => [rows[r][n][0], Y[r], 0];
+    rows.forEach((row, r) => row.forEach(([x], n) => { const hot = way.some(([a, b]) => a === r && b === n); T.part = r === 0 ? 1 : r === 3 ? 3 : 2; T.box(x, Y[r], 0, S[r], S[r] * .8, S[r], hot ? RED : r % 2 ? NAVY : BLUE, .7);
+      if (r) { T.part = 0; const up = rows[r - 1].reduce((v, [u], m) => Math.abs(u - x) < Math.abs(rows[r - 1][v][0] - x) ? m : v, 0); T.line([x, Y[r] + S[r] * .4, 0], [rows[r - 1][up][0], Y[r - 1] - S[r - 1] * .4, 0], hot ? RED : NAVY, hot ? 1 : .6); } }));
+    T.part = 4; const [x, y] = at(way[3]); for (const z of [7, 9]) T.ring(x, y, z, 11, AMBER, 1.25, 'z'); for (const o of [-1, 1]) T.line([x + 7.8 + o, y - 7.8 + o, 8], [x + 19 + o, y - 19 + o, 8], AMBER, 1.25);
+    T.move = travel(T, [0, .5].map(u => ({ part: 0, R: 3, c: AMBER, r: 1.15, at: u, time: 6, way: way.map(at).map(([a, b]) => [a, b, 11]) }))); return [[15, 50, 0], [-48, 6, 0], [-36, -52, 0], [36, -60, 8]];
+  },
+  /* the bridge from one margin to the next: what price, volume, mix and cost each did to it */
+  bridge(T) {
+    const B = [[-42, -46, 52, NAVY, 0], [-25, 6, 20, AMBER, 1], [-8, 26, 14, BLUE, 2], [9, 18, 22, RED, 3], [26, 4, 14, RED, 4], [43, -46, 50, NAVY, 0]]; let last;
+    B.forEach(([x, y, h, c, p]) => { T.part = p; T.box(x, y + h / 2, 0, 12, h, 14, c, p ? .8 : .55); T.part = 0; const from = p === 0 && last === undefined ? null : last; if (from) for (const z of [-7, 7]) T.line([from[0] + 6, from[1], z], [x - 6, from[1], z], NAVY, .7); last = [x, p === 3 || p === 4 ? y : y + h]; });
+    T.part = 0; for (const z of [-12, 12]) T.line([-53, -46, z], [54, -46, z], NAVY, .8); for (const x of [-53, 54]) T.line([x, -46, -12], [x, -46, 12], NAVY, .8);
+    T.move = travel(T, [0, .5].map(at => ({ part: 0, R: 2.6, c: RED, r: 1.15, at, time: 8, way: [[-42, 11, 0], [-31, 11, 0], [-25, 31, 0], [-14, 31, 0], [-8, 45, 0], [3, 45, 0], [9, 45, 0], [15, 23, 0], [26, 23, 0], [33, 9, 0], [43, 9, 0]] })));
+    return [[-27, 36, 0], [-8, 51, 0], [14, 46, 0], [31, -5, 0]];
+  },
+  /* the pricing engine: what goes in, the rules around it, the wheel inside, and the price that comes out */
+  engine(T) {
+    const six = r => Array.from({ length: 6 }, (_, i) => [Math.cos(i * TAU / 6 + TAU / 12) * r, Math.sin(i * TAU / 6 + TAU / 12) * r]); T.part = 2; for (const [r, z] of [[31, 10], [31, -10], [27, 10], [27, -10]]) T.path(six(r).map(q => [...q, z]), NAVY, 1.05, true); six(31).forEach(q => T.line([...q, -10], [...q, 10], NAVY)); six(31).forEach(q => ball(T, ...q, 0, 3.4, AMBER, 1.05));
+    T.part = 3; const o = []; for (let i = 0; i < 12; i++) for (const [t, r] of [[0, 14], [.22, 18.5], [.5, 18.5], [.72, 14]]) { const a = (i + t) / 12 * TAU; o.push([Math.cos(a) * r, Math.sin(a) * r]); } const from = T.out.length; for (const z of [-5, 5]) { T.path(o.map(q => [...q, z]), RED, 1.05, true); T.ring(0, 0, z, 6, RED, 1, 'z'); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; T.line([Math.cos(a) * 6, Math.sin(a) * 6, z], [Math.cos(a) * 13, Math.sin(a) * 13, z], RED, .8); } } o.forEach((q, i) => i % 4 && i % 4 < 3 && T.line([...q, -5], [...q, 5], RED, .8)); for (let i = from; i < T.out.length; i++) T.out[i][5] = -1;
+    const ways = [26, 0, -26].map(y => [[-58, y, 0], [-44, y, 0], [-32, y * .55, 0], [-20, y * .3, 0]]); T.part = 1; ways.forEach((w, i) => { for (const z of [-3, 3]) T.path(w.map(([x, y]) => [x, y, z]), BLUE, .75); T.ring(-58, [26, 0, -26][i], 0, 5.5, BLUE, 1.1, 'x'); });
+    T.part = 4; const X = 47, tag = [[-9, -12], [9, -12], [9, 5], [4, 12], [-4, 12], [-9, 5]].map(([x, y]) => [X + x, y]); for (const z of [-4, 4]) { T.path(tag.map(q => [...q, z]), AMBER, 1.2, true); T.ring(X, 7, z, 2, AMBER, 1.1, 'z', T.s * .8); } for (const y of [-1, -6]) T.line([X - 5, y, 5], [X + 5, y, 5], RED, 1.2);
+    const go = travel(T, [...ways.flatMap((way, i) => [0, .5].map(at => ({ part: 1, R: 3, c: [BLUE, NAVY, AMBER][i], r: 1.1, at: at + i * .16, time: 5, way }))), { part: 4, R: 3, c: RED, r: 1.15, at: .3, time: 4, way: [[18, 0, 6], [28, 0, 8], [38, 0, 8]] }]);
+    T.move = (q, t) => { if (q[5] >= 0) return go(q, t); const a = -t * .0005, c = Math.cos(a), d = Math.sin(a); return [q[0] * c - q[1] * d, q[0] * d + q[1] * c, q[2]]; }; return [[-50, 38, 0], [0, 43, 0], [0, -4, 12], [47, 20, 0]];
+  },
+  /* one price on its way: asked, approved, invoiced, compared, and back to the start */
+  execution(T) {
+    const P = [[-32, 27], [32, 27], [32, -27], [-32, -27]], sheet = ([x, y], c, w = 11, h = 14) => { for (const z of [-2.5, 2.5]) T.path([[x - w, y - h, z], [x + w, y - h, z], [x + w, y + h, z], [x - w, y + h, z]], c, 1.05, true); };
+    T.part = 1; sheet(P[0], BLUE); for (const [v, w] of [[8, 14], [2, 14], [-4, 9]]) T.line([P[0][0] - 7, P[0][1] + v, 3], [P[0][0] - 7 + w, P[0][1] + v, 3], NAVY, 1.05);
+    T.part = 2; const hex = r => Array.from({ length: 6 }, (_, i) => [P[1][0] + Math.cos(i * TAU / 6 + TAU / 12) * r, P[1][1] + Math.sin(i * TAU / 6 + TAU / 12) * r]); for (const z of [-4, 4]) T.path(hex(16).map(q => [...q, z]), RED, 1.1, true); hex(16).forEach(q => T.line([...q, -4], [...q, 4], RED)); T.path([[P[1][0] - 7, P[1][1], 5], [P[1][0] - 2, P[1][1] - 6, 5], [P[1][0] + 8, P[1][1] + 7, 5]], RED, 1.5);
+    T.part = 3; sheet(P[2], NAVY); for (const v of [8, 3]) T.line([P[2][0] - 7, P[2][1] + v, 3], [P[2][0] + 7, P[2][1] + v, 3], BLUE, 1); T.disc(P[2][0] + 3, P[2][1] - 6, 3, 4.5, AMBER, 1, 'z');
+    T.part = 4; T.box(P[3][0] - 7, P[3][1], 0, 9, 28, 9, NAVY, .7); T.box(P[3][0] + 7, P[3][1] - 4, 0, 9, 20, 9, BLUE, .7); T.box(P[3][0] + 7, P[3][1] + 10, 0, 9, 8, 9, RED, 1);
+    T.part = 0; const legs = [[[-17, 29, 0], [0, 33, 0], [14, 29, 0]], [[36, 9, 0], [39, 0, 0], [36, -11, 0]], [[17, -29, 0], [0, -33, 0], [-16, -29, 0]], [[-36, -11, 0], [-39, 0, 0], [-36, 11, 0]]]; legs.forEach((w, i) => { T.path(w, i === 3 ? AMBER : NAVY, .9); const [x, y] = w[2], [a, b] = [[1, 0], [0, -1], [-1, 0], [0, 1]][i]; for (const q of [-1, 1]) T.line([x, y, 0], [x - a * 5 + b * q * 4, y - b * 5 + a * q * 4, 0], i === 3 ? AMBER : NAVY, 1); });
+    const loop = [...P, P[0]].flatMap(([x, y], i, all) => i < 4 ? [0, .25, .5, .75].map(u => [mix(x, all[i + 1][0], u) * 1.02, mix(y, all[i + 1][1], u) * 1.02, 9]) : [[x, y, 9]]); T.move = travel(T, [0, .33, .66].map((at, i) => ({ part: 0, R: 3.2, c: i ? AMBER : RED, r: 1.15, at, time: 13, way: loop })));
+    return [[-32, 48, 0], [32, 50, 0], [32, -48, 0], [-32, -48, 0]];
+  },
+  /* one tracker, seen by each user who has a part in the price */
+  involved(T) {
+    T.part = 1; T.box(0, 26, -4, 74, 46, 6, NAVY, 0); T.box(0, 26, -4, 69, 41, 6, BLUE, 0); for (const [i, h] of [16, 24, 20, 29].entries()) { const x = -24 + i * 16; T.box(x, 9 + h / 2, 3, 8, h, 5, i === 2 ? BLUE : NAVY, .7); if (i === 2) T.box(x, 9 + h + 4, 3, 8, 6, 5, RED, 1); }
+    const U = [[-36, 2, BLUE], [0, 3, RED], [36, 4, AMBER]]; U.forEach(([x, p, c]) => { T.part = p; ball(T, x, -22, 6, 6.2, c, 1.05); T.turned(x, -47, 6, [[12, 0], [12, 5], [9.5, 12], [5, 16], [1, 17]], c, .9); T.ring(x, -47, 6, 12, c, 1.1); });
+    T.part = 0; const ways = U.map(([x]) => [[x * .55, 3, 2], [x * .8, -6, 5], [x, -14, 6]]); ways.forEach(w => T.path(w, NAVY, .75)); T.move = travel(T, ways.flatMap((way, i) => [0, .5].map(at => ({ part: 0, R: 2.3, c: i % 2 ? AMBER : RED, r: 1.15, at: (at + i * .17) % 1, time: 4, way }))));
+    return [[0, 55, 0], [-36, -57, 6], [0, -57, 6], [36, -57, 6]];
+  },
   /* from a warning to a decision to a record: three hexagons and the way between them */
   relay(T) {
     const six = (x, y, r) => Array.from({ length: 6 }, (_, i) => [x + Math.cos(i * TAU / 6 + TAU / 12) * r, y + Math.sin(i * TAU / 6 + TAU / 12) * r]), at = [[-34, 22], [0, 0], [34, -22]];
@@ -250,6 +308,8 @@ const SIGNS = {
   hexagon: [around(6, .95, 0, 0, TAU / 12)], modules: [around(6, .95, 0, 0, TAU / 12)], relay: [[[-.9, 0], [.9, 0]], [[.3, -.6], [.9, 0], [.3, .6]]], trolley: [[[-.5, .9], [-.5, -.7], [.5, -.7], [.5, .9], [-.5, .9]], [[-.5, -.7], [0, -1], [.5, -.7]]], umbrella: [drop], barrel: [drop], steps: [[[-.9, .8], [-.3, .8], [-.3, .2], [.3, .2], [.3, -.4], [.9, -.4], [.9, -1]]],
   comb: [around(6, .95, 0, 0, TAU / 12)], group: [[[-.8, .9], [-.8, -.1], [-.1, -.1], [-.1, .9]], [[-.1, -.1], [-.1, -1], [.7, -1], [.7, .9], [-.8, .9]]], envelope: [[[-1, .65], [-1, -.65], [1, -.65], [1, .65], [-1, .65]], [[-1, -.65], [0, .15], [1, -.65]]],
 };
+Object.assign(FLOORS, { levels: ripple, bridge: FLOORS.steps, engine: FLOORS.gears, execution: FLOORS.relay, involved: blocks });
+Object.assign(SIGNS, { levels: [around(12, .6, -.25, -.25), [[.2, .2], [.9, .9]]], bridge: [[[-.8, .9], [-.8, -.1]], [[-.3, -.1], [-.3, -.8]], [[.2, -.8], [.2, -.3]], [[.7, -.3], [.7, .9]]], engine: [around(6, .95, 0, 0, TAU / 12), around(8, .4)], execution: [Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU * .8; return [Math.cos(a) * .8, Math.sin(a) * .8]; }), [[.55, -.95], [.25, -.76], [.5, -.4]]], involved: [around(9, .35, 0, -.5), Array.from({ length: 9 }, (_, i) => { const a = Math.PI + i / 8 * Math.PI; return [Math.cos(a) * .75, .8 + Math.sin(a) * .75]; })] });
 /* n dots at even distances along the lines of a sign */
 const trace = (lines, n) => { const legs = lines.flatMap(q => q.slice(1).map((b, i) => [q[i], b, Math.hypot(b[0] - q[i][0], b[1] - q[i][1])])), all = legs.reduce((v, l) => v + l[2], 0); return Array.from({ length: n }, (_, i) => { let u = i / n * all, k = 0; while (u > legs[k][2] && k < legs.length - 1) u -= legs[k++][2]; const [a, b, L] = legs[k]; return [mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)]; }); };
 
@@ -381,5 +441,5 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   return { wake, keep, label: n => labels[n]?.el };
 }
 
-return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, colours: { NAVY, BLUE, PALE, RED, AMBER } };
+return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } };
 })();
