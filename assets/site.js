@@ -74,7 +74,7 @@ const raise = on => {
 };
 let turns = 0, byItself = false; const takeTurns = () => { clearInterval(turns); if (calm.matches || !boxes[at]) return; turns = setInterval(() => { if (document.hidden || gliding || boxed(at) < 1 || scene.classList.contains('reading')) return; byItself = true; choosePart(at, (chosen[at] + 1) % parts[at].length); dots.show(chosen[at] + 1); byItself = false; }, 5500); };
 const partOf = hash => /^#at-\d+$/.test(hash) ? Math.min(LAST, +hash.slice(4)) : steps.findIndex(s => s.id && '#' + s.id === hash);
-let pos = 0, at = -1, dots, words;
+let pos = 0, at = -1, dots, words, leap = null, slip = 0; /* leap: a press on the menu or the timeline, the dots go straight from the picture on screen to the one that was asked for */
 /* the timeline: the chapters of the story, under each picture on a wide page and in full at the end of the page. The page of the cell has none */
 const chapters = steps.flatMap((s, k) => s.dataset.chapter ? [{ name: s.dataset.chapter, from: k }] : []); chapters.forEach((c, n) => { c.to = (chapters[n + 1]?.from ?? steps.length) - 1; });
 const roomy = matchMedia('(min-width:821px) and (min-height:600px)'), foot = () => chapters.length && roomy.matches ? 40 : 0;
@@ -104,9 +104,10 @@ const place = () => { const top = scene.getBoundingClientRect().top, shift = new
 const length = () => innerHeight * (wide.matches ? .95 : .85);
 /* the places where the page stands still: one for each object, and the end of the page */
 const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : story.offsetTop - BAR + k * length(), near = () => scrollY > (stop(LAST) + stop(END)) / 2 ? END : Math.min(LAST, Math.max(0, Math.round((scrollY - stop(0)) / length())));
+const drift = () => leap ? leap.drift + Math.sign(leap.to - leap.from) * leap.f : pos + slip; /* the stream runs on by one part, however far a leap goes */
 const measure = () => { const k = near(), first = at < 0; story.style.height = innerHeight - BAR + LAST * length() + 'px'; at = -1; if (!first && !gliding && k) scrollTo({ top: stop(k), behavior: 'instant' }); read(); };
 function read() {
-  pos = Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); way.style.setProperty('--at', pos / LAST);
+  pos = leap ? leap.f < .5 ? leap.from : leap.to : Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); way.style.setProperty('--at', pos / LAST);
   const i = Math.round(pos); if (i === at) return; if (at >= 0) card.close(); at = i;
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
   const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
@@ -117,12 +118,24 @@ function read() {
 
 /* one gesture, one object: a wheel, a trackpad, a finger or a key moves exactly one object on, however hard it was,
    and the next gesture counts once that object stands */
-let gliding = 0, goal = 0, arrived = 0, tidying = 0, finger = null, touching = false;
+let gliding = 0, rush = false, then = -1, goal = 0, arrived = 0, tidying = 0, finger = null, touching = false;
 const lead = (k, jump) => {
-  goal = k = Math.min(END, Math.max(0, k)); cancelAnimationFrame(gliding); gliding = 0; card.close(); choose(false);
-  const from = scrollY, far = stop(k) - from, time = Math.min(1900, 850 + Math.abs(far) / length() * 90), land = () => { gliding = 0; arrived = performance.now(); }; let t0 = 0;
-  if (jump || calm.matches || Math.abs(far) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
-  const go = t => { t0 ||= t; const u = Math.min(1, (t - t0) / time); scrollTo({ top: from + far * u * u * (3 - 2 * u), behavior: 'instant' }); if (u < 1) gliding = requestAnimationFrame(go); else land(); };
+  goal = k = Math.min(END, Math.max(0, k)); card.close(); choose(false); const now = jump || calm.matches;
+  if (gliding && !now) { rush = true; then = k; return; } /* pressed while the dots still move: they finish soon, then go on */
+  cancelAnimationFrame(gliding); gliding = 0; leap = null; rush = false; then = -1;
+  const here = near(), from = scrollY, far = stop(k) - from, land = () => { gliding = 0; rush = false; arrived = performance.now(); const next = then; then = -1; if (next >= 0 && next !== k) lead(next); };
+  if (now || Math.abs(far) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
+  const time = Math.abs(k - here) > 1 ? 1150 : 940; let u = 0, last = 0;
+  /* the scene stands still inside the story, so only the way to or from the foot of the page has to be scrolled */
+  const [top, low] = here === END ? [from, stop(LAST)] : k === END ? [stop(LAST), stop(END)] : [from, from];
+  if (time > 940) leap = { from: Math.min(LAST, here), to: Math.min(LAST, k), f: 0, drift: pos + slip };
+  const go = t => {
+    u = Math.min(1, u + (last ? Math.min(50, t - last) : 0) / time * (rush ? 2.5 : 1)); last = t; const e = u * u * (3 - 2 * u);
+    if (!leap) scrollTo({ top: from + far * e, behavior: 'instant' });
+    else if (u < 1) { leap.f = u; if (top !== low) scrollTo({ top: top + (low - top) * e, behavior: 'instant' }); read(); }
+    else { leap.f = 1; const on = drift(), to = leap.to; leap = null; slip = on - to; scrollTo({ top: stop(k), behavior: 'instant' }); read(); }
+    if (u < 1) gliding = requestAnimationFrame(go); else land();
+  };
   gliding = requestAnimationFrame(go);
 };
 const forming = () => gliding || performance.now() < arrived + 350, step = d => forming() || lead(near() + d), held = () => (window.visualViewport?.scale ?? 1) < 1.02;
@@ -185,8 +198,8 @@ const beside = W => back ? { x: W * .31, left: 6, right: W * .548 } : { x: W * .
 dots = Dots.field($('canvas', story), {
   corner: () => small && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight, small.offsetLeft + small.offsetWidth],
   scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { clearInterval(turns); if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else card.open(n, keys); }, boxed,
-  lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: () => pos, words: () => words,
-  where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
+  lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: drift, words: () => words,
+  where: () => { if (leap) return [leap.from, leap.to, leap.f]; const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
   place: (W, H, k) => {
     if (boxes[k]?.offsetHeight && wide.matches && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { ...beside(W), y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134) }; }
     if (boxes[k]?.offsetHeight && wide.matches && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }

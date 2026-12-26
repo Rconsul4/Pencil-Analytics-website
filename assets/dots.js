@@ -517,7 +517,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     air.forEach((o, n) => {
       const v = (G + n) * 7, sway = still ? 0 : t * .0003; let x, y, r, a, c;
       if (o.seat >= 0) { const u = ease(clamp(f * 1.7 - o.late * .7)), p = sign(i)[o.i], q = sign(j)[o.i], [across, Y] = seats[o.seat], X = back ? 1 - across : across, S = (small ? 11 : 21) * (o.seat % 2 ? 1 : .74), tip = Math.sin(sway * 1.7 + o.seat * 2) * .22, m = mix(p[0], q[0], u), l = mix(p[1], q[1], u), loose = Math.sin(u * Math.PI) * 26;
-        x = X * W + (m * Math.cos(tip) - l * Math.sin(tip)) * S + Math.sin(sway * 2 + o.seat * 3) * 8 + (o.q - .5) * loose - turn[0] * 22; y = Y * H + (m * Math.sin(tip) + l * Math.cos(tip)) * S + Math.cos(sway * 1.6 + o.seat) * 7 + (o.w - .5) * loose - turn[1] * 18; r = small ? 1.05 : 1.55; a = .62; c = [RED, BLUE, AMBER, NAVY, BLUE, NAVY, RED][(o.seat + i) % 7]; }
+        x = X * W + (m * Math.cos(tip) - l * Math.sin(tip)) * S + Math.sin(sway * 2 + o.seat * 3) * 8 + (o.q - .5) * loose - turn[0] * 22; y = Y * H + (m * Math.sin(tip) + l * Math.cos(tip)) * S + Math.cos(sway * 1.6 + o.seat) * 7 + (o.w - .5) * loose - turn[1] * 18; r = small ? 1.05 : 1.55; a = .62; c = [RED, BLUE, AMBER, NAVY, BLUE, NAVY, RED][(o.seat + (u > .5 ? j : i)) % 7]; }
       else { x = o.q * W + Math.sin(sway + o.late * 9) * 14 - turn[0] * o.size * 5; y = ((o.w - run * .4 * (.4 + o.late)) % 1 + 1) % 1 * H * (wide ? .92 : .52) + Math.cos(sway * .8 + o.late * 7) * 12; r = o.size; a = .5; c = o.c > .86 ? RED : o.c > .72 ? AMBER : o.c > .3 ? BLUE : PALE; }
       [x, y] = push(x, y); a *= clear(o, x, y) * hush; set(v, x, y, r, pal[c], r > 3.4 && a > .02 ? 2 + a : a);
     });
