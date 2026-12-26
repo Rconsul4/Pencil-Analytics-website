@@ -48,12 +48,25 @@ const box = (cls, title, text, tools = []) => { const el = document.createElemen
 const INSIGHT = 'Business insight', WHY = 'Why it matters', chosen = steps.map(() => 0);
 /* they stand under the picture, all of them on a large screen. On a small one the parts take turns, until a user chooses one */
 const broad = matchMedia('(min-width:1160px) and (min-height:740px)'), boxes = steps.map((s, k) => {
-  if (!parts[k][0]?.why) return; s.classList.add('boxed'); const row = s.appendChild(document.createElement('div')); row.className = 'boxes';
+  if (!parts[k][0]?.why) return; const row = s.appendChild(document.createElement('div')); row.className = 'boxes';
   parts[k].forEach((p, n) => { const col = row.appendChild(document.createElement('div')); col.className = 'col'; col.append(box('', s.dataset.did || p.name, p.did, p.tools), box(' why', s.dataset.did ? INSIGHT : WHY, p.why)); col.onpointerenter = e => { if (e.pointerType === 'mouse') { clearInterval(turns); dots.show(n + 1); } }; col.onpointerleave = () => dots.later(); col.onclick = e => { e.stopPropagation(); card.open(n); }; });
-  row.style.setProperty('--cols', parts[k].length); return row;
+  row.style.setProperty('--cols', parts[k].length);
+  const lever = (home, cls, on) => { const b = home.appendChild(document.createElement('button')); b.className = cls; b.innerHTML = '<span></span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 9l5-5 5 5"/></svg>'; b.onclick = e => { e.stopPropagation(); raise(on); }; return b; };
+  lever(s, 'raise', true).firstChild.textContent = 'Explain each part'; const down = lever(row, 'lower', false); down.title = 'Larger picture'; down.setAttribute('aria-label', 'Lower the boxes and make the picture larger'); return row;
 });
-const boxed = k => !boxes[k]?.offsetHeight ? 0 : broad.matches ? -1 : chosen[k] + 1, choosePart = (k, n) => { chosen[k] = n; if (boxes[k]) [...boxes[k].children].forEach((c, i) => c.classList.toggle('chosen', i === n)); };
+const boxed = k => !boxes[k]?.offsetHeight ? 0 : broad.matches ? -1 : chosen[k] + 1, choosePart = (k, n) => { chosen[k] = n; if (boxes[k]) $$('.col', boxes[k]).forEach((c, i) => c.classList.toggle('chosen', i === n)); };
 boxes.forEach((b, k) => b && choosePart(k, 0));
+/* the boxes are up from the part marked data-boxes on. A small button raises or lowers them, and then every part follows that choice */
+const FROM = steps.findIndex(s => s.dataset.boxes), stand = on => boxes.forEach((b, k) => b && steps[k].classList.toggle('boxed', on ?? k >= FROM)); stand();
+const raise = on => {
+  const own = [...steps[at].children].filter(e => e !== boxes[at] && e.offsetHeight), from = own.map(e => e.getBoundingClientRect()), glide = 'cubic-bezier(.2,.7,.3,1)';
+  card.close(); stand(on); dots.refit(); place(); takeTurns();
+  if (!calm.matches) {
+    own.forEach((e, n) => { const to = e.getBoundingClientRect(); if (to.width) e.animate([{ transform: `translate(${from[n].left - to.left}px,${from[n].top - to.top}px)` }, { transform: 'none' }], { duration: 520, easing: glide }); });
+    if (on) $$('.col', boxes[at]).forEach((c, n) => c.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: broad.matches ? n * 45 : 0, easing: glide, fill: 'backwards' }));
+  }
+  $(on ? '.lower' : '.raise', steps[at]).focus({ preventScroll: true });
+};
 let turns = 0, byItself = false; const takeTurns = () => { clearInterval(turns); if (calm.matches || !boxes[at]) return; turns = setInterval(() => { if (document.hidden || gliding || boxed(at) < 1 || scene.classList.contains('reading')) return; byItself = true; choosePart(at, (chosen[at] + 1) % parts[at].length); dots.show(chosen[at] + 1); byItself = false; }, 5500); };
 const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
 let pos = 0, at = -1, dots, words;
@@ -163,12 +176,12 @@ const small = $('.small', story); /* only on the page of the cell */
 dots = Dots.field($('canvas', story), {
   corner: () => small && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight],
   scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { clearInterval(turns); if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else card.open(n, keys); }, boxed,
-  lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } [...row.children].forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: () => pos, words: () => words,
+  lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
   place: (W, H, k) => {
-    if (boxes[k] && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { x: W * .69, y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134), left: W * .452 }; }
-    if (boxes[k] && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
-    if (boxes[k]?.offsetHeight && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
+    if (boxes[k]?.offsetHeight && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { x: W * .69, y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134), left: W * .452 }; }
+    if (boxes[k]?.offsetHeight && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
+    if (boxes[k] && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
     return wide.matches ? { x: W * .69, y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true };
   },
 });

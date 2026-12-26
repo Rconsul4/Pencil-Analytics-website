@@ -90,16 +90,23 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .box.why{background:color-mix(in srgb,var(--paper) 86%,var(--amber));border-color:color-mix(in srgb,var(--line) 45%,var(--amber))}.box.why b{color:var(--gain)}
 .detail .more .box{font-size:17px;line-height:1.5;margin-bottom:10px;padding:14px 16px 16px;background:var(--soft);border-color:transparent}.detail .more .box.why{background:color-mix(in srgb,var(--paper) 86%,var(--amber))}.detail .more small{background:var(--paper)}
 .boxes{display:grid;width:100%;cursor:pointer}.col{grid-area:1/1;display:grid;align-content:start;gap:8px;visibility:hidden}.step.on .col.chosen{visibility:visible;animation:rise 300ms var(--ease)}
-@media(max-height:560px){.boxes{display:none}}
+.step:not(.boxed) .boxes{display:none}
+/* the small button that raises the boxes stands under the text, the one that lowers them on their corner */
+.raise,.lower{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600}.step.boxed .raise{display:none}
+.raise{min-height:44px;padding:0 16px;font-size:15px;border-radius:99px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow var(--quick)}.raise:hover{box-shadow:inset 0 0 0 2px var(--red)}
+.raise svg,.lower svg{width:13px;height:13px;fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--quick) var(--ease)}.raise:hover svg{transform:translateY(-3px)}
+.boxes{position:relative}.lower{position:absolute;z-index:2;right:-6px;top:-26px;width:44px;height:44px;justify-content:center}.lower::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 1px var(--line-2),0 2px 6px rgb(0 0 0/.12)}.lower:hover::before{box-shadow:0 0 0 2px var(--red)}.lower span{display:none}.lower svg{position:relative;rotate:180deg}.lower:hover svg{transform:translateY(-2px)}
+@media(max-height:560px){.boxes,.raise{display:none}}
 @media(max-width:820px){.detail .more .box{font-size:16px;line-height:1.45;padding:10px 14px 12px;margin-bottom:8px}}
 @media(min-width:1160px) and (min-height:740px){
   .lined .label{font-size:clamp(14px,1.05vw,17px)}
   .step.boxed{width:auto;right:max(5vw,18px);top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}.boxed>:first-child,.boxed .boxes{margin-top:auto}.step.boxed:not(.journey)>:not(.boxes){max-width:min(38%,520px)}.boxed h1,.boxed h2{font-size:clamp(34px,3.9vw,60px)}.boxed>p{font-size:clamp(16px,1.35vw,20px)}
-  .step.journey{top:20px;gap:4px}.journey>:first-child{margin-top:0!important}.step.journey>*{max-width:none}.journey h2{font-size:clamp(32px,3.2vw,46px)}.journey>p:not(.state){display:none}.journey .state{font-size:17px}
+  .step.boxed.journey{top:20px;gap:4px}.boxed.journey>:first-child{margin-top:0!important}.step.boxed.journey>*{max-width:none}.boxed.journey h2{font-size:clamp(32px,3.2vw,46px)}.boxed.journey>p:not(.state){display:none}.boxed.journey .state{font-size:17px}
   .lined .step.boxed{bottom:118px}
   .boxes{align-self:end;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:auto auto;gap:8px 12px}.step.on .col,.col{grid-area:auto;grid-row:span 2;grid-template-rows:subgrid;align-content:stretch;visibility:inherit;animation:none!important}.col.lit .box{border-color:var(--red)}.col.lit .why{border-color:var(--amber)}
 }
-@media(max-width:820px){.journey>p:not(.state){display:none}.boxed h1,.boxed h2{font-size:clamp(22px,6.4vw,38px)}.step.journey h2{font-size:clamp(20px,5.8vw,34px)}.step.boxed{gap:7px}.boxed>p{font-size:16px;line-height:1.35}.boxes .box{padding:7px 12px 9px;font-size:14px;line-height:1.35}.col{gap:6px}.journey .state,.boxed .state{font-size:14px}}
+@media(max-width:820px){.boxed.journey>p:not(.state){display:none}.step:has(.boxes) :is(h1,h2){font-size:clamp(22px,6.4vw,38px)}.step.boxed.journey h2{font-size:clamp(20px,5.8vw,34px)}.step:has(.boxes){gap:7px}.step:has(.boxes)>p{font-size:16px;line-height:1.35}.boxes .box{padding:7px 12px 9px;font-size:14px;line-height:1.35}.col{gap:6px}.boxed.journey .state,.boxed .state{font-size:14px}}
+@media(max-width:820px){.step:not(.boxed):has(.boxes){gap:9px}.raise{min-height:44px;margin-top:2px}}
 @media(max-width:820px) and (max-height:760px){.boxed:not(#home)>p:not(.state){display:none}}
 
 /* on the page of the cell: how Hexagon does it. Its steps light up in turn, and a shield marks the ones that regulate */
