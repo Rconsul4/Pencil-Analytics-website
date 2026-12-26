@@ -547,7 +547,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
       const nook = corner?.(), right = y => nook && y < nook[1] ? nook[0] : W;
       const seat = labels.map(({ at: [x, y, z, along], w }) => { const [X, Y] = project(x, y, z, along), high = clamp(Y, 22, H - 90); return { left: clamp(X - w / 2, spot.left, right(high - 16) - w - 6), y: high, w }; });
       /* labels that would cover each other step aside, one up and one down */
-      const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 4; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(22, p.y - need / 2); q.y += need / 2; } }));
+      const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 14; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(22, p.y - need / 2); q.y += need / 2; } }));
       labels.forEach(({ el, w }, n) => { const { left, y: high } = seat[n], Y = high; el.style.transform = `translate(${left}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 24 ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(left + w / 2 - line.offsetWidth / 2, spot.left, right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
     }
     if (seen && !quiet) wake();

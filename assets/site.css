@@ -92,12 +92,15 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-acti
 .boxes{display:grid;width:100%;cursor:pointer}.col{grid-area:1/1;display:grid;align-content:start;gap:8px;visibility:hidden}.step.on .col.chosen{visibility:visible;animation:rise 300ms var(--ease)}
 @media(max-height:560px){.boxes{display:none}}
 @media(max-width:820px){.detail .more .box{font-size:16px;line-height:1.45;padding:10px 14px 12px;margin-bottom:8px}}
-@media(min-width:1100px) and (min-height:720px){
-  .step.journey{width:auto;right:max(5vw,18px);top:20px;align-content:stretch;grid-template-rows:auto auto 1fr;gap:4px}.journey h2{font-size:clamp(32px,3.2vw,46px)}.journey>p:not(.state){display:none}.journey .state{font-size:17px}
-  .lined .step.journey{bottom:118px}
+@media(min-width:1160px) and (min-height:740px){
+  .lined .label{font-size:clamp(14px,1.05vw,17px)}
+  .step.boxed{width:auto;right:max(5vw,18px);top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:14px}.boxed>:first-child,.boxed .boxes{margin-top:auto}.step.boxed:not(.journey)>:not(.boxes){max-width:min(38%,520px)}.boxed h1,.boxed h2{font-size:clamp(34px,3.9vw,60px)}.boxed>p{font-size:clamp(16px,1.35vw,20px)}
+  .step.journey{top:20px;gap:4px}.journey>:first-child{margin-top:0!important}.step.journey>*{max-width:none}.journey h2{font-size:clamp(32px,3.2vw,46px)}.journey>p:not(.state){display:none}.journey .state{font-size:17px}
+  .lined .step.boxed{bottom:118px}
   .boxes{align-self:end;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:auto auto;gap:8px 12px}.step.on .col,.col{grid-area:auto;grid-row:span 2;grid-template-rows:subgrid;align-content:stretch;visibility:inherit;animation:none!important}.col.lit .box{border-color:var(--red)}.col.lit .why{border-color:var(--amber)}
 }
-@media(max-width:820px){.journey>p:not(.state){display:none}.step.journey h2{font-size:clamp(20px,5.8vw,34px)}.step.journey{gap:7px}.boxes .box{padding:7px 12px 9px;font-size:14px;line-height:1.35}.col{gap:6px}.journey .state{font-size:14px}}
+@media(max-width:820px){.journey>p:not(.state){display:none}.boxed h1,.boxed h2{font-size:clamp(22px,6.4vw,38px)}.step.journey h2{font-size:clamp(20px,5.8vw,34px)}.step.boxed{gap:7px}.boxed>p{font-size:16px;line-height:1.35}.boxes .box{padding:7px 12px 9px;font-size:14px;line-height:1.35}.col{gap:6px}.journey .state,.boxed .state{font-size:14px}}
+@media(max-width:820px) and (max-height:760px){.boxed:not(#home)>p:not(.state){display:none}}
 
 /* on the page of the cell: how Hexagon does it. Its steps light up in turn, and a shield marks the ones that regulate */
 .step .work{width:100%;max-width:430px}
@@ -188,5 +191,6 @@ footer b{color:#fff}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 @media(prefers-reduced-motion:reduce) and (max-width:820px) and (max-height:999px),(prefers-reduced-motion:reduce) and (max-height:700px){.real li:not(.guard){display:none}}
+@media(max-height:700px) and (min-width:821px){.detail{padding:26px 28px 10px}.detail .more .box{font-size:15.5px;line-height:1.4;padding:10px 14px 11px;margin-bottom:8px}}
 /* a phone on its side: the two boxes of the details stand side by side */
 @media(max-height:480px){.detail:has(.box){width:auto;right:max(3.4vw,8px);max-width:none}.detail .more:has(.box){display:grid;grid-template-columns:3fr 2fr;gap:8px}.detail .more .box{font-size:15px;line-height:1.4;padding:8px 12px;margin:0}}
