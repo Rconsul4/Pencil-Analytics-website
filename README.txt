@@ -10,8 +10,10 @@ To change something:
    parts: the name, the short line that shows when a visitor points at it, and the details that a click opens.
    "What Hexagon offers" says what works today, what is in progress and what is planned: keep it true.
    Look: assets/site.css. Scroll: assets/site.js. Objects: OBJECTS in assets/dots.js.
-2. Run: python3 source/build.py   It writes index.html into this folder.
+2. Run: python3 source/build.py   It writes index.html and hexagon-cell.html into this folder.
 3. To look at the site as one file first: python3 source/build.py --preview draft.html
+   For the cell page: python3 source/build.py --preview draft.html cell
+   Its words are in source/hexagon-cell.html and its objects in assets/cell.js.
 
 The colours are those of the Hexagon System. Light is the start; pressing the logo switches to dark and is remembered.
 The other .html files in this folder (Home.dc.html, reach.html and so on) are the addresses of the site

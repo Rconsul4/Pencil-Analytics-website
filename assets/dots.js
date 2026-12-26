@@ -279,9 +279,10 @@ function brush(canvas, N) {
 }
 
 /* scenes: names of objects. parts: for each scene its [{ name, line }]. where() says which two scenes are on and how far between them.
-   place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part. */
-function field(canvas, { scenes, parts, where, place, stream, words: text, opened }) {
-  const small = innerWidth < 700, N = small ? 2600 : 4200, M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
+   place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part,
+   fine above 1 gives more and smaller dots, corner() is the place at the top right that labels keep clear of, [left, bottom]. */
+function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner }) {
+  const small = innerWidth < 700, N = Math.round((small ? 2600 : 4200) * fine), M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
   const ready = [], made = k => ready[k] ||= build(scenes[k], N), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
   const put = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), words = box.insertBefore(put('div', 'words'), canvas.nextSibling), line = words.appendChild(put('p', 'said')); line.setAttribute('aria-hidden', 'true');
@@ -353,10 +354,11 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     for (let n = 0; n < N; n++) { const k = order[n], o = dots[k]; set((BACK + n) * 7, o.X, o.Y, o.R, o.c, clamp(.62 + D[k] / 75 + .2 * o.up, .2, 1) * o.dim); }
     flow(t, pal, i, j, i === j ? 0 : f); draw(V, ALL, W, H, Math.min(devicePixelRatio || 1, 2));
     if (still) {
-      const seat = labels.map(({ at: [x, y, z], w }) => { const [X, Y] = project(x, y, z); return { left: clamp(X - w / 2, spot.left, W - w - 6), y: clamp(Y, 22, H - 90), w }; });
+      const nook = corner?.(), right = y => nook && y < nook[1] ? nook[0] : W;
+      const seat = labels.map(({ at: [x, y, z], w }) => { const [X, Y] = project(x, y, z), high = clamp(Y, 22, H - 90); return { left: clamp(X - w / 2, spot.left, right(high - 16) - w - 6), y: high, w }; });
       /* labels that would cover each other step aside, one up and one down */
       const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 4; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(22, p.y - need / 2); q.y += need / 2; } }));
-      labels.forEach(({ el, w }, n) => { const { left, y: high } = seat[n], Y = high; el.style.transform = `translate(${left}px,${high}px) translateY(-50%)`; if (n === lit - 1) line.style.transform = `translate(${clamp(left + w / 2 - line.offsetWidth / 2, spot.left, W - line.offsetWidth - 6)}px,${Y < spot.y - spot.s * 8 && high > line.offsetHeight + 24 ? high - 16 - line.offsetHeight : high + 17}px)`; });
+      labels.forEach(({ el, w }, n) => { const { left, y: high } = seat[n], Y = high; el.style.transform = `translate(${left}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 24 ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(left + w / 2 - line.offsetWidth / 2, spot.left, right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
     }
     if (seen && !quiet) wake();
   }
@@ -379,5 +381,5 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   return { wake, keep, label: n => labels[n]?.el };
 }
 
-return { field, OBJECTS };
+return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, colours: { NAVY, BLUE, PALE, RED, AMBER } };
 })();
