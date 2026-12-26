@@ -45,6 +45,16 @@ steps.forEach(s => { const h = $('h1,h2', s), text = h.textContent; h.setAttribu
 const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent })));
 const partOf = hash => steps.findIndex(s => s.id && '#' + s.id === hash);
 let pos = 0, at = -1, dots, words;
+/* the timeline: the chapters of the story, under each picture on a wide page and in full at the end of the page. The page of the cell has none */
+const chapters = steps.flatMap((s, k) => s.dataset.chapter ? [{ name: s.dataset.chapter, from: k }] : []); chapters.forEach((c, n) => { c.to = (chapters[n + 1]?.from ?? steps.length) - 1; });
+const roomy = matchMedia('(min-width:821px) and (min-height:600px)'), foot = () => chapters.length && roomy.matches ? 40 : 0;
+const key = (box, text, k, cls = '') => { const b = box.appendChild(document.createElement('button')); b.textContent = text; b.className = cls; b.onclick = () => lead(k); return b; };
+if (chapters.length) {
+  story.classList.add('lined'); const line = way.appendChild(document.createElement('nav')); line.className = 'line'; line.setAttribute('aria-label', 'Chapters'); chapters.forEach(c => { c.key = key(line, c.name, c.from); });
+  key(way, 'Timeline', steps.length, 'all').setAttribute('aria-label', 'Timeline: jump to another chapter');
+  const end = document.createElement('nav'); end.className = 'times'; end.setAttribute('aria-label', 'Timeline'); $('footer').prepend(end); end.innerHTML = '<h2>Jump to any part</h2><ol></ol>';
+  chapters.forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
+}
 /* where the words of the part on screen stand, so no dots run through them */
 const place = () => { const s = scene.getBoundingClientRect(), k = [...steps[at].children].map(e => e.getBoundingClientRect()).filter(r => r.width), shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f; words = [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - s.top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - s.top - shift + 8]; };
 const length = () => innerHeight * (wide.matches ? .95 : .85);
@@ -56,6 +66,7 @@ function read() {
   const i = Math.round(pos); if (i === at) return; if (at >= 0) card.close(); at = i;
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
   const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
+  chapters.forEach(c => { const on = i >= c.from && i <= c.to; c.key.style.setProperty('--f', i > c.to ? 1 : on ? (i - c.from + 1) / (c.to - c.from + 1) : 0); on ? c.key.setAttribute('aria-current', 'true') : c.key.removeAttribute('aria-current'); });
   let here; links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
 }
 
@@ -125,7 +136,7 @@ dots = Dots.field($('canvas', story), {
   corner: () => small && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight],
   scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => card.open(n, keys), stream: () => pos, words: () => words,
   where: () => { const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
-  place: (W, H) => wide.matches ? { x: W * .69, y: (H - 70) / 2, s: Math.min(W * .45 / 100, (H - 120) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true },
+  place: (W, H) => wide.matches ? { x: W * .69, y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118), left: W * .452 } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true },
 });
 
 if ($('#copy')) $('#copy').onclick = () => { const b = $('#copy'); navigator.clipboard.writeText('pencilanalytics@outlook.com').then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select the address above'; }); };
