@@ -5,8 +5,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const root = document.documentElement, back = root.dir === 'rtl'; /* Arabic runs from right to left */
 /* the words that this file writes. All others are in the page */
 const SAY = {
-  en: { insight: 'Business insight', why: 'Why it matters', how: 'How it works', raise: 'Explain each part', lower: 'Lower the boxes and make the picture larger', larger: 'Larger picture', all: 'All chapters', of: (name, n, all) => `${name}, ${n} of ${all}`, chapters: 'Chapters', sections: 'Sections of this chapter', timeline: 'Timeline', tabs: 'Subjects', jump: 'Jump to any part', shut: 'Close', on: 'Go on: ', next: 'Next: ', copied: 'Copied', select: 'Select the address above' },
-  ar: { insight: 'الخلاصة', why: 'لماذا يهم', how: 'كيف يعمل', raise: 'شرح كل جزء', lower: 'إنزال المربعات وتكبير الصورة', larger: 'تكبير الصورة', all: 'كل الفصول', of: (name, n, all) => `${name}، ${n} من ${all}`, chapters: 'الفصول', sections: 'أقسام هذا الفصل', timeline: 'المسار الزمني', tabs: 'المواضيع', jump: 'الانتقال إلى أي جزء', shut: 'إغلاق', on: 'المتابعة: ', next: 'التالي: ', copied: 'تم النسخ', select: 'العنوان مكتوب في الأعلى' },
+  en: { insight: 'Business insight', why: 'Why it matters', how: 'How it works', raise: 'Explain each part', lower: 'Lower the boxes and make the picture larger', larger: 'Larger picture', all: 'All chapters', of: (name, n, all) => `${name}, ${n} of ${all}`, chapters: 'Chapters', sections: 'Sections of this chapter', timeline: 'Timeline', tabs: 'Subjects', jump: 'Jump to any part', shut: 'Close', on: 'Go on: ', next: 'Next: ', copied: 'Copied', select: 'Select the address above', map: 'Back to the map' },
+  ar: { insight: 'الخلاصة', why: 'لماذا يهم', how: 'كيف يعمل', raise: 'شرح كل جزء', lower: 'إنزال المربعات وتكبير الصورة', larger: 'تكبير الصورة', all: 'كل الفصول', of: (name, n, all) => `${name}، ${n} من ${all}`, chapters: 'الفصول', sections: 'أقسام هذا الفصل', timeline: 'المسار الزمني', tabs: 'المواضيع', jump: 'الانتقال إلى أي جزء', shut: 'إغلاق', on: 'المتابعة: ', next: 'التالي: ', copied: 'تم النسخ', select: 'العنوان مكتوب في الأعلى', map: 'العودة إلى الخريطة' },
 }[root.lang];
 
 /* light and dark: a circle that opens from the logo */
@@ -46,6 +46,8 @@ document.addEventListener('click', e => { if (!e.target.closest('.top') || e.tar
 /* one scroll from start to end: the dots go from object to object and the words follow */
 const story = $('#story'), scene = $('.scene', story), steps = $$('.step', story), way = $('.way', story), links = $$('a', menu), LAST = steps.length - 1, BAR = 68;
 const wide = matchMedia('(min-width:821px)');
+/* the home page has a grand map: every subject opens from it and leads back to it. The page of the cell has none */
+const MAP = steps.findIndex(s => s.dataset.dots === 'atlas');
 steps.forEach(s => { const h = $('h1,h2', s), text = h.textContent; h.setAttribute('aria-label', text); h.innerHTML = text.split(' ').map((w, n) => `<i aria-hidden="true" style="--n:${n}">${w}</i>`).join(' '); });
 const parts = steps.map(s => $$('.parts li', s).map(li => ({ name: $('b', li).textContent, line: $('span', li).textContent, more: $('p', li).textContent, did: li.dataset.did || li.dataset.short, tools: li.dataset.tools?.split(', ') || [], why: li.dataset.why })));
 /* the boxes that explain a part: how it works or what was done, with its tools, and why it matters */
@@ -62,7 +64,7 @@ const broad = matchMedia('(min-width:821px) and (min-height:600px),(min-width:70
 const boxed = k => !boxes[k]?.offsetHeight ? 0 : broad.matches ? -1 : chosen[k] + 1, choosePart = (k, n) => { chosen[k] = n; if (boxes[k]) $$('.col', boxes[k]).forEach((c, i) => c.classList.toggle('chosen', i === n)); };
 boxes.forEach((b, k) => b && choosePart(k, 0));
 /* the boxes are up from the part marked data-boxes on. A small button raises or lowers them, and then every part follows that choice */
-const FROM = steps.findIndex(s => s.dataset.boxes), stand = on => boxes.forEach((b, k) => b && steps[k].classList.toggle('boxed', on ?? k >= FROM)); stand();
+const FROM = steps.findIndex(s => s.dataset.boxes), stand = on => boxes.forEach((b, k) => b && k !== MAP && steps[k].classList.toggle('boxed', on ?? k >= FROM)); stand();
 const raise = on => {
   const own = [...steps[at].children].filter(e => e !== boxes[at] && e.offsetHeight), from = own.map(e => e.getBoundingClientRect()), glide = 'cubic-bezier(.2,.7,.3,1)';
   card.close(); stand(on); dots.refit(); place(); takeTurns();
@@ -80,8 +82,11 @@ let pos = 0, at = -1, dots, words, leap = null, slip = 0; /* leap: a press on th
 const chapters = steps.flatMap((s, k) => s.dataset.chapter ? [{ name: s.dataset.chapter, from: k }] : []); chapters.forEach((c, n) => { c.to = (chapters[n + 1]?.from ?? steps.length) - 1; });
 /* the page of the cell holds several subjects, each with a tab over the picture. The timeline shows the one on screen */
 const panels = steps.flatMap((s, k) => s.dataset.panel ? [{ name: s.dataset.panel, from: k }] : []); panels.forEach((p, n) => { p.to = (panels[n + 1]?.from ?? steps.length) - 1; p.chapters = chapters.filter(c => c.from >= p.from && c.from <= p.to); });
+/* a subject is a short page of its own: only its parts can be scrolled, and beyond its last part, or before its first, stands the map */
+const zones = MAP >= 0 ? panels : [{ from: 0, to: LAST }], zoneOf = k => zones.find(z => k >= z.from && k <= z.to) || zones[0]; let zone = zones[0], home;
+const next = (k, d) => { const z = zoneOf(k); if (k > LAST) return d < 0 ? z.to : k; const n = k + d; return n >= z.from && n <= z.to ? n : z !== zones[0] ? MAP : n < z.from ? z.from : LAST + 1; };
 const panel = k => panels.find(p => k >= p.from && k <= p.to) || { from: 0, to: LAST, chapters }; let tabs, tabbed;
-const over = () => tabs?.offsetHeight ? tabs.offsetHeight + 8 : 0; /* the room that the tabs take from the picture */
+const over = (k = at) => tabs?.offsetHeight ? tabs.offsetHeight + 8 : home && innerWidth < 600 && zoneOf(k) !== zones[0] ? innerHeight < 650 ? 40 : 46 : 0; /* the room that the tabs take from the picture */
 const roomy = matchMedia('(min-width:821px) and (min-height:600px)'), foot = () => chapters.length && roomy.matches ? 40 : 0;
 const key = (box, text, k, cls = '') => { const b = box.appendChild(document.createElement('button')); b.textContent = text; b.className = cls; b.onclick = () => lead(k); return b; };
 let subs, picker, pick, inside = -1; const choose = on => { if (picker) { picker.classList.toggle('show', on); pick.setAttribute('aria-expanded', on); } };
@@ -91,7 +96,7 @@ const sections = i => {
   if (n !== inside) {
     inside = n; subs.replaceChildren(); picker.innerHTML = `<h3>${c.name}</h3><div></div>`; c.subs = [];
     for (let k = c.from; k <= c.to; k++) c.subs.push([c.to > c.from && key(subs, steps[k].dataset.short || steps[k].dataset.name, k), key(picker.lastChild, steps[k].dataset.name, k)]);
-    if (panels.length) { const row = picker.appendChild(document.createElement('div')); row.className = 'others'; panels.forEach(p => key(row, p.name, p.from)); } key(picker, SAY.all, steps.length, 'chapters');
+    if (panels.length) { const row = picker.appendChild(document.createElement('div')); row.className = 'others'; panels.forEach(p => key(row, p.name, p.from)); } zoneOf(i) === zones[0] ? key(picker, SAY.all, steps.length, 'chapters') : key(picker, SAY.map, MAP, 'chapters');
   }
   c.subs.forEach((pair, k) => pair.forEach(b => b && (k === i - c.from ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')))); pick.textContent = c.to > c.from ? SAY.of(c.name, i - c.from + 1, c.to - c.from + 1) : c.name;
 };
@@ -103,27 +108,35 @@ if (chapters.length) {
   document.addEventListener('click', () => choose(false)); document.addEventListener('keydown', e => { if (e.key === 'Escape' && picker.classList.contains('show')) { choose(false); pick.focus(); } });
   const end = document.createElement('nav'); end.className = 'times'; end.setAttribute('aria-label', SAY.timeline); $('footer').prepend(end); end.innerHTML = `<h2>${SAY.jump}</h2><ol></ol>`;
   (panels.length ? panels.map(p => p.chapters.length > 1 ? { ...p, own: p.chapters.map(c => c.from) } : p) : chapters).forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.own) c.own.forEach(k => key(li, steps[k].dataset.chapter, k)); else if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
-  if (panels.length) { tabs = scene.appendChild(document.createElement('nav')); tabs.className = 'tabs'; tabs.setAttribute('aria-label', SAY.tabs); panels.forEach(p => { p.key = key(tabs, p.name, p.from); }); }
+  if (panels.length && MAP < 0) { tabs = scene.appendChild(document.createElement('nav')); tabs.className = 'tabs'; tabs.setAttribute('aria-label', SAY.tabs); panels.forEach(p => { p.key = key(tabs, p.name, p.from); }); }
+}
+/* the map on a wide page: the subjects stand in a row, and under each one its parts, so a press opens any of them. The way back stands over every subject */
+if (MAP >= 0) {
+  const plan = boxes[MAP] = steps[MAP].appendChild(document.createElement('div')), roomyMap = matchMedia('(min-width:1000px) and (min-height:600px)'), lay = () => steps[MAP].classList.toggle('boxed', roomyMap.matches); plan.className = 'boxes plan'; plan.style.setProperty('--cols', parts[MAP].length);
+  $$('.parts li', steps[MAP]).forEach((li, n) => { const from = partOf('#' + li.dataset.to), p = panels.find(q => q.from === from), col = plan.appendChild(document.createElement('div')); parts[MAP][n].to = from; col.className = 'col'; col.appendChild(document.createElement('p')).textContent = parts[MAP][n].line; for (let k = p.from; k <= p.to; k++) key(col, steps[k].dataset.short || steps[k].dataset.name, k); col.onpointerenter = e => { if (e.pointerType === 'mouse') dots.show(n + 1); }; col.onpointerleave = () => dots.later(); col.onclick = e => { if (!e.target.closest('button')) lead(from); }; });
+  roomyMap.addEventListener('change', lay); lay(); panels.slice(1).forEach(p => { for (let k = p.from; k <= p.to; k++) steps[k].classList.add('deep'); });
+  home = key(scene, '', MAP, 'back'); home.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8H3M7 4L3 8l4 4"/></svg><span></span>'; home.lastChild.textContent = SAY.map; home.hidden = true;
 }
 /* where the words of the part on screen stand, so no dots run through them */
 const place = () => { const top = scene.getBoundingClientRect().top, shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f, all = [...steps[at].children].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width), around = k => k.length && [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - top - shift + 8], own = b => all.filter(([e]) => e.classList.contains('boxes') === b).map(([, r]) => r); words = [around(own(false)), around(own(true))].filter(Boolean); };
 const length = () => innerHeight * (wide.matches ? .95 : .85);
 /* the places where the page stands still: one for each object, and the end of the page */
-const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : story.offsetTop - BAR + k * length(), near = () => scrollY > (stop(LAST) + stop(END)) / 2 ? END : Math.min(LAST, Math.max(0, Math.round((scrollY - stop(0)) / length())));
+const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : story.offsetTop - BAR + (k - zone.from) * length(), near = () => zone === zones[0] && scrollY > (stop(zone.to) + stop(END)) / 2 ? END : Math.min(zone.to, Math.max(zone.from, zone.from + Math.round((scrollY - stop(zone.from)) / length())));
+const tall = () => { story.style.height = innerHeight - BAR + (zone.to - zone.from) * length() + 'px'; $('footer').hidden = zone !== zones[0]; }, enter = k => { zone = zoneOf(k); tall(); };
 const drift = () => leap ? leap.drift + Math.sign(leap.to - leap.from) * leap.f : pos + slip; /* the stream runs on by one part, however far a leap goes */
-const measure = () => { const k = near(), first = at < 0; story.style.height = innerHeight - BAR + LAST * length() + 'px'; at = -1; if (!first && !gliding && k) scrollTo({ top: stop(k), behavior: 'instant' }); read(); };
+const measure = () => { const k = near(), first = at < 0; tall(); at = -1; if (!first && !gliding && k) scrollTo({ top: stop(k), behavior: 'instant' }); read(); };
 function read() {
-  pos = leap ? leap.f < .5 ? leap.from : leap.to : Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); { const p = panel(Math.round(pos)); way.style.setProperty('--at', Math.min(1, Math.max(0, (pos - p.from) / (p.to - p.from)))); }
+  pos = leap ? leap.f < .5 ? leap.from : leap.to : Math.min(zone.to, Math.max(zone.from, zone.from + (scrollY - stop(zone.from)) / length())); dots?.wake(); { const p = panel(Math.round(pos)); way.style.setProperty('--at', Math.min(1, Math.max(0, (pos - p.from) / (p.to - p.from)))); }
   const i = Math.round(pos); if (i === at) return; const first = at < 0; if (!first) card.close(); at = i;
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
-  const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
-  const own = panel(i); if (panels.length && own !== tabbed) {
+  const on = next(i, 1), deep = zoneOf(i) !== zones[0]; $('button', way).style.visibility = on > LAST ? 'hidden' : ''; way.classList.toggle('last', deep && on === MAP); if (on <= LAST) $('span', way).textContent = deep && on === MAP ? SAY.map : steps[on].dataset.name; if (home) home.hidden = !deep;
+  scene.classList.toggle('mapped', i === MAP); const own = panel(i); if (panels.length && own !== tabbed) {
     tabbed = own; way.classList.toggle('alone', own.chapters.length < 2); small?.classList.toggle('away', own !== panels[0]); chapters.forEach(c => { c.key.hidden = !own.chapters.includes(c); });
-    panels.forEach(p => p === own ? p.key.setAttribute('aria-current', 'true') : p.key.removeAttribute('aria-current')); const b = own.key; tabs.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - tabs.clientWidth / 2, behavior: first || calm.matches ? 'instant' : 'smooth' });
+    if (tabs) panels.forEach(p => p === own ? p.key.setAttribute('aria-current', 'true') : p.key.removeAttribute('aria-current')); const b = own.key; tabs?.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - tabs.clientWidth / 2, behavior: first || calm.matches ? 'instant' : 'smooth' });
   }
   chapters.forEach(c => { const on = i >= c.from && i <= c.to; c.key.style.setProperty('--f', i > c.to ? 1 : on ? (i - c.from + 1) / (c.to - c.from + 1) : 0); on ? c.key.setAttribute('aria-current', 'true') : c.key.removeAttribute('aria-current'); });
   sections(i); if (boxes[i]) choosePart(i, 0); takeTurns();
-  let here; links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
+  let here = MAP >= 0 && links.find(a => partOf(a.getAttribute('href')) === MAP); links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i && panel(k) === panel(i)) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
 }
 
 /* one gesture, one object: a wheel, a trackpad, a finger or a key moves exactly one object on, however hard it was,
@@ -133,22 +146,22 @@ const lead = (k, jump) => {
   goal = k = Math.min(END, Math.max(0, k)); card.close(); choose(false); const now = jump || calm.matches;
   if (gliding && !now) { rush = true; then = k; return; } /* pressed while the dots still move: they finish soon, then go on */
   cancelAnimationFrame(gliding); gliding = 0; leap = null; rush = false; then = -1;
-  const here = near(), from = scrollY, far = stop(k) - from, land = () => { gliding = 0; rush = false; arrived = performance.now(); const next = then; then = -1; if (next >= 0 && next !== k) lead(next); };
-  if (now || Math.abs(far) < 2) { scrollTo({ top: stop(k), behavior: 'instant' }); return land(); }
-  const time = Math.abs(k - here) > 1 ? 1150 : 940; let u = 0, last = 0;
+  const cross = k <= LAST && zoneOf(k) !== zone, here = near(), from = scrollY, far = cross ? 0 : stop(k) - from; if (cross && !jump) keepWay(k); const land = () => { gliding = 0; rush = false; arrived = performance.now(); const next = then; then = -1; if (next >= 0 && next !== k) lead(next); };
+  if (now || !cross && Math.abs(far) < 2) { if (cross) enter(k); scrollTo({ top: stop(k), behavior: 'instant' }); if (cross) read(); return land(); }
+  const time = cross || Math.abs(k - here) > 1 ? 1150 : 940; let u = 0, last = 0;
   /* the scene stands still inside the story, so only the way to or from the foot of the page has to be scrolled */
-  const [top, low] = here === END ? [from, stop(LAST)] : k === END ? [stop(LAST), stop(END)] : [from, from];
-  if (time > 940) leap = { from: Math.min(LAST, here), to: Math.min(LAST, k), f: 0, drift: pos + slip };
+  const [top, low] = here === END ? [from, stop(zone.to)] : k === END ? [stop(zone.to), stop(END)] : [from, from];
+  if (time > 940) leap = { from: Math.min(zone.to, here), to: k === END ? zone.to : k, f: 0, drift: pos + slip };
   const go = t => {
     u = Math.min(1, u + (last ? Math.min(50, t - last) : 0) / time * (rush ? 2.5 : 1)); last = t; const e = u * u * (3 - 2 * u);
     if (!leap) scrollTo({ top: from + far * e, behavior: 'instant' });
     else if (u < 1) { leap.f = u; if (top !== low) scrollTo({ top: top + (low - top) * e, behavior: 'instant' }); read(); }
-    else { leap.f = 1; const on = drift(), to = leap.to; leap = null; slip = on - to; scrollTo({ top: stop(k), behavior: 'instant' }); read(); }
+    else { leap.f = 1; const on = drift(), to = leap.to; leap = null; slip = on - to; if (cross) enter(k); scrollTo({ top: stop(k), behavior: 'instant' }); read(); }
     if (u < 1) gliding = requestAnimationFrame(go); else land();
   };
   gliding = requestAnimationFrame(go);
 };
-const forming = () => gliding || performance.now() < arrived + 350, step = d => forming() || lead(near() + d), held = () => (window.visualViewport?.scale ?? 1) < 1.02;
+const forming = () => gliding || performance.now() < arrived + 350, step = d => forming() || lead(next(near(), d)), held = () => (window.visualViewport?.scale ?? 1) < 1.02;
 const own = e => { const c = e.target.closest?.('.detail,.picker,.menu.show'); return c && c.scrollHeight > c.clientHeight + 2; };
 let lastT = 0, lastD = 0, sum = 0;
 addEventListener('wheel', e => {
@@ -166,12 +179,15 @@ addEventListener('touchmove', e => {
 for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (!e.touches.length) { touching = false; finger = null; tidy(); } });
 addEventListener('keydown', e => {
   if (!held() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ' && e.target.closest?.('button,a')) return;
-  const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key], to = e.key === 'Home' ? 0 : e.key === 'End' ? LAST : by && (gliding ? goal : near()) + by;
+  const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key], to = e.key === 'Home' ? zone.from : e.key === 'End' ? zone.to : by && next(gliding ? goal : near(), by);
   if (to === undefined) return; e.preventDefault(); if (!e.repeat || !forming()) lead(to);
 });
 /* a dragged scroll bar may stop between two objects: go on to the nearest one */
 const tidy = () => { clearTimeout(tidying); tidying = setTimeout(() => { if (held() && !touching && !gliding && Math.abs(scrollY - stop(near())) > 3) lead(near()); }, 260); };
-$('button', way).onclick = () => lead(at + 1);
+$('button', way).onclick = () => lead(next(at, 1));
+/* the back button of the browser leads from a subject to the map as well */
+const keepWay = k => { try { k === MAP || zoneOf(k) === zones[0] ? history.replaceState({ at: k }, '') : history.pushState({ at: k }, ''); } catch (x) { /* a page inside another page */ } };
+if (MAP >= 0) addEventListener('popstate', e => { if (!location.hash) lead(Math.min(LAST, e.state?.at ?? MAP)); });
 /* the other language opens at the same part */
 const tongue = $('.tongue'); if (tongue) tongue.addEventListener('click', () => { tongue.hash = at > 0 ? '#at-' + at : ''; });
 /* a link to a part of the page scrolls there */
@@ -183,14 +199,14 @@ const card = (() => {
   const el = scene.appendChild(document.createElement('div')); let on = -1, last;
   el.className = 'detail'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'part');
   el.innerHTML = `<button class="shut" aria-label="${SAY.shut}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button><p class="of"></p><h3 id="part" tabindex="-1"></h3><div class="more"></div><button class="next"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></button>`;
-  const [shut, of, name, more, next] = el.children;
+  const [shut, of, name, more, onward] = el.children;
   const close = refocus => { if (on < 0) return; on = -1; el.classList.remove('show', 'turn'); scene.classList.remove('reading'); dots.keep(0); if (refocus === true) dots.label(last)?.focus({ preventScroll: true }); };
   const open = (n, keys) => {
-    if (on === n) return close(); const all = parts[at], turn = on >= 0, after = steps[at + 1]; on = last = n;
+    if (on === n) return close(); const all = parts[at], turn = on >= 0, to = next(at, 1), after = to <= LAST && { name: zoneOf(at) !== zones[0] && to === MAP ? SAY.map : SAY.on + steps[to].dataset.name }; on = last = n;
     of.textContent = SAY.of(steps[at].dataset.name, n + 1, all.length); name.textContent = all[n].name; const p = all[n], did = steps[at].dataset.did; clearInterval(turns); choosePart(at, n);
     p.why ? more.replaceChildren(box('', did || SAY.how, p.more, p.tools), box(' why', did ? INSIGHT : WHY, p.why)) : more.textContent = p.more;
-    const final = n === all.length - 1; next.hidden = final && !after; next.classList.toggle('down', final); next.firstChild.textContent = final ? after && SAY.on + after.dataset.name : SAY.next + all[n + 1].name;
-    next.onclick = e => { e.stopPropagation(); final ? lead(at + 1) : open(n + 1, e.detail === 0); };
+    const final = n === all.length - 1; onward.hidden = final && !after; onward.classList.toggle('down', final); onward.firstChild.textContent = final ? after && after.name : SAY.next + all[n + 1].name;
+    onward.onclick = e => { e.stopPropagation(); final ? lead(to) : open(n + 1, e.detail === 0); };
     dots.keep(n + 1); el.classList.remove('turn'); if (turn) { void el.offsetWidth; el.classList.add('turn'); } el.classList.add('show'); scene.classList.add('reading'); el.scrollTop = 0; if (keys) name.focus({ preventScroll: true });
   };
   shut.onclick = () => close(true); el.onclick = e => e.stopPropagation(); document.addEventListener('click', () => close()); document.addEventListener('keydown', e => e.key === 'Escape' && close(true));
@@ -207,14 +223,14 @@ const beside = W => back ? { x: W * .31, left: 6, right: W * .548 } : { x: W * .
 dots = Dots.field($('canvas', story), {
   high: () => 22 + over(), first: panels.map(p => p.from),
   corner: () => small?.offsetWidth && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight, small.offsetLeft + small.offsetWidth],
-  scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { clearInterval(turns); if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else card.open(n, keys); }, boxed,
+  scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { clearInterval(turns); if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else at === MAP ? lead(parts[MAP][n].to) : card.open(n, keys); }, boxed,
   lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: drift, words: () => words,
   where: () => { if (leap) return [leap.from, leap.to, leap.f]; const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
   place: (W, H, k) => {
-    if (boxes[k]?.offsetHeight && wide.matches && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { ...beside(W), y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134) }; }
+    if (boxes[k]?.offsetHeight && wide.matches && broad.matches && !steps[k].dataset.did && k !== MAP) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { ...beside(W), y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134) }; }
     if (boxes[k]?.offsetHeight && wide.matches && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
-    if (boxes[k] && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
-    const T = over(); return wide.matches ? { ...beside(W), y: (H - 70 - foot() + T) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot() - T * .6) / 118) } : { x: W / 2, y: T ? T + (H * .47 - T) / 2 : H * .245, s: Math.min(W / 122, (H * .42 - T * .8) / 114), left: 6, stacked: true };
+    if (boxes[k] && !wide.matches) { const T = over(k), top = steps[k].offsetTop - 6; return { x: W / 2, y: T + (top - T) * .47, s: Math.min(W / 122, (top - T - 18) / 146), left: 6, stacked: true }; }
+    const T = over(k); return wide.matches ? { ...beside(W), y: (H - 70 - foot() + T) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot() - T * .6) / 118) } : { x: W / 2, y: T ? T + (H * .47 - T) / 2 : H * .245, s: Math.min(W / 122, (H * .42 - T * .8) / 114), left: 6, stacked: true };
   },
 });
 
