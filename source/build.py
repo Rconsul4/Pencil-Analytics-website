@@ -30,7 +30,7 @@ MOVED = {
 
 
 CELL_NAME = "Hexagon as a living cell"
-CELL_ABOUT = "The Hexagon System shown as a living cell: the membrane is access, the nucleus holds your rules, the mitochondria turn data into figures, and the Golgi reviews what leaves."
+CELL_ABOUT = "The Hexagon System shown as a living cell: the membrane is access, the nucleus holds your rules, the mitochondria turn data into figures, and the Golgi reviews what leaves. Beside it: DNA, the defence of the body, neurons, the octopus, squid, sharks, jellyfish and the orca."
 
 
 def cell_page():
@@ -45,11 +45,11 @@ def cell_page():
     page = re.sub(r'href="https://pencilanalytics.org/(ar/)?"', r'href="https://pencilanalytics.org/\1hexagon-cell.html"', page).replace('href="ar/"', 'href="ar/hexagon-cell.html"')
     head, rest = page.split('<main id="story"')  # the menu leads back to the website; the parts of this page keep their own addresses
     page = re.sub(r'<a href="(#\w+)">', r'<a href="index.html\1">', head).replace('<a href="hexagon-cell.html">', '<a href="#nucleus" aria-current="page">') + '<main id="story"' + rest
-    return page.replace('<script src="assets/site.js">', '<script src="assets/cell.js"></script>\n<script src="assets/site.js">')
+    return page.replace('<script src="assets/site.js">', '<script src="assets/cell.js"></script>\n<script src="assets/sea.js"></script>\n<script src="assets/body.js"></script>\n<script src="assets/site.js">')
 
 
 ARABIC = json.loads((ROOT / "source/arabic.json").read_text("utf8"))
-READ = r'\b(data-short|data-why|data-did|data-name|data-chapter|data-tools|data-where|content|title|aria-label|alt)="([^"]*)"'  # attributes that a user reads
+READ = r'\b(data-panel|data-short|data-why|data-did|data-name|data-chapter|data-tools|data-where|content|title|aria-label|alt)="([^"]*)"'  # attributes that a user reads
 missing = set()
 
 
@@ -102,7 +102,7 @@ def preview(target, cell=False):
 
     def one(page):
         page = re.sub(r'<link rel="stylesheet" href="(\.\./)?assets/site.css">', lambda m: f"<style>{style}</style>", page)
-        scripts = "\n".join(text(n) for n in ("dots.js", "cell.js", "site.js") if f"assets/{n}" in page)
+        scripts = "\n".join(text(n) for n in ("dots.js", "cell.js", "sea.js", "body.js", "site.js") if f"assets/{n}" in page)
         page = re.sub(r'<script src="[^"]*assets/[^"]*"></script>\n?', "", page)
         page = re.sub(r'<link rel="(icon|canonical|alternate)"[^>]*>\n?', "", page)
         live = "https://pencilanalytics.org/" + ("ar/" if 'dir="rtl">\n<head' in page else "")  # one file has no neighbours: its links lead to the live site
