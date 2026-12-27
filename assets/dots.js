@@ -468,8 +468,9 @@ function brush(canvas, N) {
    place(W, H) gives the middle and the size, words() where the text stands, opened(n) is called when a user asks for more about a part,
    A place with row: half shows its object as a row of parts. boxed(k) says what stands in boxes beside the parts: 0 nothing, -1 all of them, n only part n.
    lifted(n) tells which part is lifted.
+   high() is how far from the top the labels stay. first: scenes that a press may lead to from anywhere, so they are prepared early.
    fine above 1 gives more and smaller dots, corner() is the place at the top that labels keep clear of, [left, bottom, right]: at the right, or at the left where the page runs from right to left. */
-function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner, boxed = () => 0, lifted }) {
+function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner, boxed = () => 0, lifted, high: least = () => 22, first = [] }) {
   const back = document.documentElement.dir === 'rtl', small = innerWidth < 700, N = Math.round((small ? 2600 : 4200) * fine), M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
   const ready = [], rows = []; let homes = []; const plain = k => ready[k] ||= build(scenes[k], N), made = k => homes[k]?.row ? rows[k] ||= inRow(plain(k), homes[k].row, back ? -1 : 1) : plain(k), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
@@ -484,7 +485,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
 
   /* the labels of the parts. Pointing at one, or at its dots, lifts the part and shows its line; a press asks for more */
   const speak = k => {
-    shown = k; labels.forEach(l => l.el.remove()); labels = made(k).words.map((at, n) => {
+    shown = k; if (!busy) prepare(); labels.forEach(l => l.el.remove()); labels = made(k).words.map((at, n) => {
       const el = words.insertBefore(put('button', 'label'), line), { name, line: said } = parts[k][n], l = { el, at, said, w: 0 }; el.type = 'button'; el.innerHTML = '<span></span>'; el.firstChild.textContent = name; el.style.setProperty('--n', n); el.setAttribute('aria-label', `${name}. ${said}`); el.setAttribute('aria-haspopup', 'dialog');
       el.onpointerenter = e => e.pointerType === 'mouse' && show(n + 1); el.onpointerleave = () => later(); el.onfocus = () => el.matches(':focus-visible') && show(n + 1); el.onblur = () => later(); el.onclick = e => { e.stopPropagation(); opened(n, e.detail === 0); }; l.w = el.offsetWidth; return l;
     });
@@ -524,7 +525,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     thread.forEach((o, n) => { const x = (o.u + run) % 1, X = (back ? 1 - x : x) * (W + 40) - 20, w = Math.sin(x * 7 + run * 9) * 9 + Math.sin(x * 15 - run * 22 + o.row) * 4, k = o.c > .94 ? RED : o.c > .86 ? AMBER : o.c > .4 ? BLUE : NAVY, Y = base + w + (o.row - 1.5) * (7 + Math.sin(x * 5 + run * 12) * 4); set((BACK + N + n) * 7, X, Y, k === RED || k === AMBER ? 2.1 : 1.5, pal[k], (.34 + .4 * o.q) * clear(o, X, Y) * hush); });
   }
 
-  const moved = (go, p, t) => { const q = go(p, t); q[3] = p[3]; q[4] = p[4]; q[6] = p[6]; q[10] ??= p[10]; return q; };
+  const moved = (go, p, t) => { const q = go(p, t); q[3] ??= p[3]; q[4] = p[4]; q[6] = p[6]; q[10] ??= p[10]; return q; };
   function frame(t) {
     raf = 0; if (!W) return; const dt = Math.min(50, t - last || 16); last = t; let [i, j, f] = where(t); const quiet = calm.matches; if (quiet) f = Math.round(f);
     const at = f > .5 ? j : i, still = f <= .02 || f >= .98; if (at !== shown) { clearTimeout(wait); clearTimeout(tour); tour = kept = 0; down(); speak(at); rest = false; } if (still !== rest) { rest = still; words.classList.toggle('on', still); still ? introduce() : hide(); }
@@ -548,10 +549,10 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
     flow(t, pal, i, j, i === j ? 0 : f); draw(V, ALL, W, H, Math.min(devicePixelRatio || 1, 2));
     if (still) {
       const nook = corner?.(), inside = y => nook && y < nook[1], right = y => !back && inside(y) ? nook[0] : spot.right || W, left = y => back && inside(y) ? nook[2] + 6 : spot.left;
-      const seat = labels.map(({ at: [x, y, z, along], w }) => { const [X, Y] = project(x, y, z, along), high = clamp(Y, 22, H - 90); return { left: clamp(X - w / 2, left(high - 16), right(high - 16) - w - 6), y: high, w }; });
+      const seat = labels.map(({ at: [x, y, z, along], w }) => { const [X, Y] = project(x, y, z, along), high = clamp(Y, least(), H - 90); return { left: clamp(X - w / 2, left(high - 16), right(high - 16) - w - 6), y: high, w }; });
       /* labels that would cover each other step aside, one up and one down */
-      const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 14; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(22, p.y - need / 2); q.y += need / 2; } }));
-      labels.forEach(({ el, w }, n) => { const { left: from, y: high } = seat[n], Y = high; el.style.transform = `translate(${from}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 24 ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(from + w / 2 - line.offsetWidth / 2, left(top), right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
+      const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 14; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(least(), p.y - need / 2); q.y += need / 2; } }));
+      labels.forEach(({ el, w }, n) => { const { left: from, y: high } = seat[n], Y = high; el.style.transform = `translate(${from}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 2 + least() ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(from + w / 2 - line.offsetWidth / 2, left(top), right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
     }
     if (seen && !quiet) wake();
   }
@@ -569,8 +570,9 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) wake(); }).observe(canvas);
   new ResizeObserver(measure).observe(canvas); new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   document.fonts?.ready.then(() => { labels.forEach(l => { l.w = l.el.offsetWidth; }); measure(); });
-  /* the next objects are prepared while nothing else happens */
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 120)); let next = 0; const prepare = () => { if (next < scenes.length) { made(next++); idle(prepare); } }; idle(prepare);
+  /* the objects around the one on screen are prepared while nothing else happens, then those that a tab leads to */
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 120)); let busy = false;
+  const prepare = () => { const at = Math.max(0, shown), next = [1, 2, -1, 3].map(d => at + d).concat(first).find(k => k >= 0 && k < scenes.length && !ready[k]); busy = next !== undefined; if (busy) idle(() => { plain(next); prepare(); }); }; idle(prepare);
   return { wake, refit, keep, show, later, label: n => labels[n]?.el };
 }
 

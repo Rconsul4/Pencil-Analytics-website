@@ -5,8 +5,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const root = document.documentElement, back = root.dir === 'rtl'; /* Arabic runs from right to left */
 /* the words that this file writes. All others are in the page */
 const SAY = {
-  en: { insight: 'Business insight', why: 'Why it matters', how: 'How it works', raise: 'Explain each part', lower: 'Lower the boxes and make the picture larger', larger: 'Larger picture', all: 'All chapters', of: (name, n, all) => `${name}, ${n} of ${all}`, chapters: 'Chapters', sections: 'Sections of this chapter', timeline: 'Timeline', jump: 'Jump to any part', shut: 'Close', on: 'Go on: ', next: 'Next: ', copied: 'Copied', select: 'Select the address above' },
-  ar: { insight: 'الخلاصة', why: 'لماذا يهم', how: 'كيف يعمل', raise: 'شرح كل جزء', lower: 'إنزال المربعات وتكبير الصورة', larger: 'تكبير الصورة', all: 'كل الفصول', of: (name, n, all) => `${name}، ${n} من ${all}`, chapters: 'الفصول', sections: 'أقسام هذا الفصل', timeline: 'المسار الزمني', jump: 'الانتقال إلى أي جزء', shut: 'إغلاق', on: 'المتابعة: ', next: 'التالي: ', copied: 'تم النسخ', select: 'العنوان مكتوب في الأعلى' },
+  en: { insight: 'Business insight', why: 'Why it matters', how: 'How it works', raise: 'Explain each part', lower: 'Lower the boxes and make the picture larger', larger: 'Larger picture', all: 'All chapters', of: (name, n, all) => `${name}, ${n} of ${all}`, chapters: 'Chapters', sections: 'Sections of this chapter', timeline: 'Timeline', tabs: 'Subjects', jump: 'Jump to any part', shut: 'Close', on: 'Go on: ', next: 'Next: ', copied: 'Copied', select: 'Select the address above' },
+  ar: { insight: 'الخلاصة', why: 'لماذا يهم', how: 'كيف يعمل', raise: 'شرح كل جزء', lower: 'إنزال المربعات وتكبير الصورة', larger: 'تكبير الصورة', all: 'كل الفصول', of: (name, n, all) => `${name}، ${n} من ${all}`, chapters: 'الفصول', sections: 'أقسام هذا الفصل', timeline: 'المسار الزمني', tabs: 'المواضيع', jump: 'الانتقال إلى أي جزء', shut: 'إغلاق', on: 'المتابعة: ', next: 'التالي: ', copied: 'تم النسخ', select: 'العنوان مكتوب في الأعلى' },
 }[root.lang];
 
 /* light and dark: a circle that opens from the logo */
@@ -74,9 +74,14 @@ const raise = on => {
 };
 let turns = 0, byItself = false; const takeTurns = () => { clearInterval(turns); if (calm.matches || !boxes[at]) return; turns = setInterval(() => { if (document.hidden || gliding || boxed(at) < 1 || scene.classList.contains('reading')) return; byItself = true; choosePart(at, (chosen[at] + 1) % parts[at].length); dots.show(chosen[at] + 1); byItself = false; }, 5500); };
 const partOf = hash => /^#at-\d+$/.test(hash) ? Math.min(LAST, +hash.slice(4)) : steps.findIndex(s => s.id && '#' + s.id === hash);
+const small = $('.small', story); /* only on the page of the cell */
 let pos = 0, at = -1, dots, words, leap = null, slip = 0; /* leap: a press on the menu or the timeline, the dots go straight from the picture on screen to the one that was asked for */
 /* the timeline: the chapters of the story, under each picture on a wide page and in full at the end of the page. The page of the cell has none */
 const chapters = steps.flatMap((s, k) => s.dataset.chapter ? [{ name: s.dataset.chapter, from: k }] : []); chapters.forEach((c, n) => { c.to = (chapters[n + 1]?.from ?? steps.length) - 1; });
+/* the page of the cell holds several subjects, each with a tab over the picture. The timeline shows the one on screen */
+const panels = steps.flatMap((s, k) => s.dataset.panel ? [{ name: s.dataset.panel, from: k }] : []); panels.forEach((p, n) => { p.to = (panels[n + 1]?.from ?? steps.length) - 1; p.chapters = chapters.filter(c => c.from >= p.from && c.from <= p.to); });
+const panel = k => panels.find(p => k >= p.from && k <= p.to) || { from: 0, to: LAST, chapters }; let tabs, tabbed;
+const over = () => tabs?.offsetHeight ? tabs.offsetHeight + 8 : 0; /* the room that the tabs take from the picture */
 const roomy = matchMedia('(min-width:821px) and (min-height:600px)'), foot = () => chapters.length && roomy.matches ? 40 : 0;
 const key = (box, text, k, cls = '') => { const b = box.appendChild(document.createElement('button')); b.textContent = text; b.className = cls; b.onclick = () => lead(k); return b; };
 let subs, picker, pick, inside = -1; const choose = on => { if (picker) { picker.classList.toggle('show', on); pick.setAttribute('aria-expanded', on); } };
@@ -86,7 +91,7 @@ const sections = i => {
   if (n !== inside) {
     inside = n; subs.replaceChildren(); picker.innerHTML = `<h3>${c.name}</h3><div></div>`; c.subs = [];
     for (let k = c.from; k <= c.to; k++) c.subs.push([c.to > c.from && key(subs, steps[k].dataset.short || steps[k].dataset.name, k), key(picker.lastChild, steps[k].dataset.name, k)]);
-    key(picker, SAY.all, steps.length, 'chapters');
+    if (panels.length) { const row = picker.appendChild(document.createElement('div')); row.className = 'others'; panels.forEach(p => key(row, p.name, p.from)); } key(picker, SAY.all, steps.length, 'chapters');
   }
   c.subs.forEach((pair, k) => pair.forEach(b => b && (k === i - c.from ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')))); pick.textContent = c.to > c.from ? SAY.of(c.name, i - c.from + 1, c.to - c.from + 1) : c.name;
 };
@@ -97,7 +102,8 @@ if (chapters.length) {
   pick = key(way, '', 0, 'all'); pick.setAttribute('aria-expanded', 'false'); pick.onclick = e => { e.stopPropagation(); choose(!picker.classList.contains('show')); if (picker.classList.contains('show')) card.close(); };
   document.addEventListener('click', () => choose(false)); document.addEventListener('keydown', e => { if (e.key === 'Escape' && picker.classList.contains('show')) { choose(false); pick.focus(); } });
   const end = document.createElement('nav'); end.className = 'times'; end.setAttribute('aria-label', SAY.timeline); $('footer').prepend(end); end.innerHTML = `<h2>${SAY.jump}</h2><ol></ol>`;
-  chapters.forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
+  (panels.length ? panels.map(p => p.chapters.length > 1 ? { ...p, own: p.chapters.map(c => c.from) } : p) : chapters).forEach(c => { const li = $('ol', end).appendChild(document.createElement('li')); key(li, c.name, c.from, 'chapter'); if (c.own) c.own.forEach(k => key(li, steps[k].dataset.chapter, k)); else if (c.to > c.from) for (let k = c.from; k <= c.to; k++) key(li, steps[k].dataset.name, k); });
+  if (panels.length) { tabs = scene.appendChild(document.createElement('nav')); tabs.className = 'tabs'; tabs.setAttribute('aria-label', SAY.tabs); panels.forEach(p => { p.key = key(tabs, p.name, p.from); }); }
 }
 /* where the words of the part on screen stand, so no dots run through them */
 const place = () => { const top = scene.getBoundingClientRect().top, shift = new DOMMatrix(getComputedStyle(steps[at]).transform).f, all = [...steps[at].children].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width), around = k => k.length && [Math.min(...k.map(r => r.left)) - 14, Math.min(...k.map(r => r.top)) - top - shift - 14, Math.max(...k.map(r => r.right)) + 14, Math.max(...k.map(r => r.bottom)) - top - shift + 8], own = b => all.filter(([e]) => e.classList.contains('boxes') === b).map(([, r]) => r); words = [around(own(false)), around(own(true))].filter(Boolean); };
@@ -107,10 +113,14 @@ const END = LAST + 1, stop = k => k > LAST ? root.scrollHeight - innerHeight : s
 const drift = () => leap ? leap.drift + Math.sign(leap.to - leap.from) * leap.f : pos + slip; /* the stream runs on by one part, however far a leap goes */
 const measure = () => { const k = near(), first = at < 0; story.style.height = innerHeight - BAR + LAST * length() + 'px'; at = -1; if (!first && !gliding && k) scrollTo({ top: stop(k), behavior: 'instant' }); read(); };
 function read() {
-  pos = leap ? leap.f < .5 ? leap.from : leap.to : Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); way.style.setProperty('--at', pos / LAST);
-  const i = Math.round(pos); if (i === at) return; if (at >= 0) card.close(); at = i;
+  pos = leap ? leap.f < .5 ? leap.from : leap.to : Math.min(LAST, Math.max(0, (scrollY - stop(0)) / length())); dots?.wake(); { const p = panel(Math.round(pos)); way.style.setProperty('--at', Math.min(1, Math.max(0, (pos - p.from) / (p.to - p.from)))); }
+  const i = Math.round(pos); if (i === at) return; const first = at < 0; if (!first) card.close(); at = i;
   steps.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('gone', k < i); });
   const next = steps[i + 1]; $('button', way).style.visibility = next ? '' : 'hidden'; if (next) $('span', way).textContent = next.dataset.name;
+  const own = panel(i); if (panels.length && own !== tabbed) {
+    tabbed = own; way.classList.toggle('alone', own.chapters.length < 2); small?.classList.toggle('away', own !== panels[0]); chapters.forEach(c => { c.key.hidden = !own.chapters.includes(c); });
+    panels.forEach(p => p === own ? p.key.setAttribute('aria-current', 'true') : p.key.removeAttribute('aria-current')); const b = own.key; tabs.scrollTo({ left: b.offsetLeft + b.offsetWidth / 2 - tabs.clientWidth / 2, behavior: first || calm.matches ? 'instant' : 'smooth' });
+  }
   chapters.forEach(c => { const on = i >= c.from && i <= c.to; c.key.style.setProperty('--f', i > c.to ? 1 : on ? (i - c.from + 1) / (c.to - c.from + 1) : 0); on ? c.key.setAttribute('aria-current', 'true') : c.key.removeAttribute('aria-current'); });
   sections(i); if (boxes[i]) choosePart(i, 0); takeTurns();
   let here; links.forEach(a => { const k = partOf(a.getAttribute('href')); if (k >= 0 && k <= i) here = a; }); if (here) links.forEach(a => a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); menuMark.back(); place(); setTimeout(place, 900);
@@ -148,7 +158,7 @@ addEventListener('wheel', e => {
   if (pause || grew) sum = 0; else if (!sum && !(performance.now() > arrived + 900 && size >= 60)) return; /* a trackpad runs on after the hand has left it */
   if (sum * d < 0) sum = 0; sum += d; if (Math.abs(sum) >= 10) { sum = 0; step(Math.sign(d)); }
 }, { passive: false });
-addEventListener('touchstart', e => { touching = true; finger = e.touches.length === 1 && held() && !own(e) ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+addEventListener('touchstart', e => { touching = true; finger = e.touches.length === 1 && held() && !own(e) && !e.target.closest?.('.tabs') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 addEventListener('touchmove', e => {
   if (!finger || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); const dx = e.touches[0].clientX - finger[0], dy = e.touches[0].clientY - finger[1];
   if (Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) { finger = [0, NaN]; step(-Math.sign(dy)); }
@@ -192,11 +202,11 @@ addEventListener('scroll', () => { read(); tidy(); }, { passive: true }); addEve
 try { history.scrollRestoration = 'manual'; } catch (x) { /* a page inside another page */ }
 const asked = partOf(location.hash); requestAnimationFrame(() => lead(Math.max(0, asked), true));
 if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* a page inside another page */ }
-const small = $('.small', story); /* only on the page of the cell */
 /* the picture stands beside the words, and its labels keep to its side */
 const beside = W => back ? { x: W * .31, left: 6, right: W * .548 } : { x: W * .69, left: W * .452 };
 dots = Dots.field($('canvas', story), {
-  corner: () => small && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight, small.offsetLeft + small.offsetWidth],
+  high: () => 22 + over(), first: panels.map(p => p.from),
+  corner: () => small?.offsetWidth && small.offsetTop < 80 && [small.offsetLeft, small.offsetTop + small.offsetHeight, small.offsetLeft + small.offsetWidth],
   scenes: steps.map(s => s.dataset.dots), parts, fine: +story.dataset.fine || 1, opened: (n, keys) => { clearInterval(turns); if (boxed(at) > 0 && chosen[at] !== n) { choosePart(at, n); dots.show(n + 1); } else card.open(n, keys); }, boxed,
   lifted: n => { const row = boxes[at]; if (!row) return; if (n && boxed(at) > 0 && chosen[at] !== n - 1) { choosePart(at, n - 1); if (!byItself) clearInterval(turns); } $$('.col', row).forEach((c, k) => c.classList.toggle('lit', k === n - 1)); }, stream: drift, words: () => words,
   where: () => { if (leap) return [leap.from, leap.to, leap.f]; const i = Math.min(LAST - 1, Math.floor(pos)); return [i, i + 1, Math.min(1, Math.max(0, (pos - i - .22) / .56))]; },
@@ -204,7 +214,7 @@ dots = Dots.field($('canvas', story), {
     if (boxes[k]?.offsetHeight && wide.matches && broad.matches && !steps[k].dataset.did) { const free = steps[k].offsetTop + boxes[k].offsetTop - 6; return { ...beside(W), y: free * .465, s: Math.min(W * .45 / 100, (free - 42) / 134) }; }
     if (boxes[k]?.offsetHeight && wide.matches && broad.matches) { const s = steps[k], top = Math.max(...[...s.children].filter(e => e !== boxes[k]).map(e => e.offsetTop + e.offsetHeight)) + s.offsetTop + 14, S = Math.min(5, (s.offsetTop + boxes[k].offsetTop - top - 18) / 79); return { x: s.offsetLeft + steps[k].parentNode.offsetLeft + s.offsetWidth / 2, y: top + S * 32 + Math.max(0, (s.offsetTop + boxes[k].offsetTop - top - 18 - S * 79) / 2), s: S, left: 6, row: s.offsetWidth / 2 / S }; }
     if (boxes[k] && !wide.matches) { const top = steps[k].offsetTop - 6; return { x: W / 2, y: top * .47, s: Math.min(W / 122, (top - 18) / 146), left: 6, stacked: true }; }
-    return wide.matches ? { ...beside(W), y: (H - 70 - foot()) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot()) / 118) } : { x: W / 2, y: H * .245, s: Math.min(W / 122, H * .42 / 114), left: 6, stacked: true };
+    const T = over(); return wide.matches ? { ...beside(W), y: (H - 70 - foot() + T) / 2, s: Math.min(W * .45 / 100, (H - 120 - foot() - T * .6) / 118) } : { x: W / 2, y: T ? T + (H * .47 - T) / 2 : H * .245, s: Math.min(W / 122, (H * .42 - T * .8) / 114), left: 6, stacked: true };
   },
 });
 
