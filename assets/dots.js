@@ -519,20 +519,33 @@ Object.assign(SIGNS, { lineage: [around(6, .95, 0, 0, TAU / 12)], roic: [Array.f
 /* n dots at even distances along the lines of a sign */
 const trace = (lines, n) => { const legs = lines.flatMap(q => q.slice(1).map((b, i) => [q[i], b, Math.hypot(b[0] - q[i][0], b[1] - q[i][1])])), all = legs.reduce((v, l) => v + l[2], 0); return Array.from({ length: n }, (_, i) => { let u = i / n * all, k = 0; while (u > legs[k][2] && k < legs.length - 1) u -= legs[k++][2]; const [a, b, L] = legs[k]; return [mix(a[0], b[0], u / L), mix(a[1], b[1], u / L)]; }); };
 
+/* a view of a whole subject: the objects of its topics, each small and in a place of its own. Set in a row on a wide page (inRow), in two columns on a phone */
+function gather(names) {
+  const size = {}; return T => {
+    T.most = 2.6;
+    const n = names.length, cols = innerWidth > 820 && n > 4 || n > 6 ? 3 : 2, rows = Math.ceil(n / cols), w = 116 / cols, h = 140 / rows, words = [];
+    names.forEach((name, i) => {
+      const [[x, W], [y, H], [z, L]] = size[name] ||= (() => { const t = pen(4); OBJECTS[name](t); return [0, 1, 2].map(k => { const v = t.out.map(q => q[k]), a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, b - a]; }); })();
+      const r = Math.floor(i / cols), own = Math.min(cols, n - r * cols), X = (i % cols - (own - 1) / 2) * w, Y = 70 - r * h - (h - 14) / 2, g = Math.min((w - 10) / (W * .92 + L * .4), (h - 17) / (H + L * .15)), t = pen(T.s / g); OBJECTS[name](t);
+      for (const q of t.out) T.out.push([(q[0] - x) * g + X, (q[1] - y) * g + Y, (q[2] - z) * g, q[3], q[4] * .8, 0, i + 1]); words.push([X, 70 - (r + 1) * h + 7, 0]);
+    });
+    return words;
+  };
+}
 /* as many dots as the field has: the space between them is searched */
 function build(name, N) {
-  let lo = 1.25, hi = 9, words, move; const lay = s => { const T = pen(s); words = OBJECTS[name](T); move = T.move; return T.out; };
+  let lo = 1.25, hi = 9, most, words, move; const lay = s => { const T = pen(s); words = OBJECTS[name](T); move = T.move; most = T.most || 9; return T.out; };
   for (let k = 0; k < 13; k++) { const m = (lo + hi) / 2; lay(m).length > N ? lo = m : hi = m; }
-  const p = lay(hi), r = seeded(7), n = p.length; while (p.length < N) p.push(p[Math.floor(r() * n)]);
-  const mids = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1); return [0, 1, 2].map(i => own.reduce((v, q) => v + q[i], 0) / own.length); }); p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return { p, s: hi, words, mids, move, pitch: name === 'comb' ? .86 : .26 };
+  let p = lay(hi); if (p.length > N) p = Array.from({ length: N }, (_, i) => p[Math.floor(i * p.length / N)]); const r = seeded(7), n = p.length; while (p.length < N) p.push(p[Math.floor(r() * n)]);
+  const mids = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1); return [0, 1, 2].map(i => own.reduce((v, q) => v + q[i], 0) / own.length); }); p.sort((a, b) => a[0] - b[0] || a[1] - b[1]); return { p, s: Math.min(hi, most), words, mids, move, pitch: name === 'comb' ? .86 : .26 };
 }
 
 /* the parts of an object taken apart and set in a row, each over the middle of its own column, with a line of dots under them.
-   half is half the width of the row. A dot keeps its place inside its part, [10] is how far along the row that part stands, [11] the dot it comes from */
-function inRow({ p, s, words, move }, half, way = 1) {
+   half is half the width of the row. low: the pictures stand just above the line. A dot keeps its place inside its part, [10] is how far along the row that part stands, [11] the dot it comes from */
+function inRow({ p, s, words, move }, half, way = 1, low) {
   const n = words.length, cell = 2 * half / n, at = k => way * (-half + cell * (k + .5)), T = pen(s); for (let u = 0; u < 3; u++) ball(T, 0, 0, 0, 2.6, u ? AMBER : RED, 1.1, 2, s * .8); const beads = T.out, each = beads.length / 3;
-  const fit = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1), [x, y, z] = [0, 1, 2].map(i => { const v = own.map(q => q[i]), a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, b - a]; }); return { x: x[0], y: y[0], z: z[0], g: Math.min(2.4, cell * .7 / (x[1] * .92 + z[1] * .4), 58 / (y[1] + z[1] * .15)) }; });
-  const set = (q, k) => { const f = fit[k]; return [(q[0] - f.x) * f.g, (q[1] - f.y) * f.g, (q[2] - f.z) * f.g]; };
+  const fit = words.map((_, k) => { const own = p.filter(q => q[6] === k + 1), [x, y, z] = [0, 1, 2].map(i => { const v = own.map(q => q[i]), a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, b - a]; }); return { x: x[0], y: y[0], z: z[0], h: y[1], g: Math.min(2.4, cell * (low ? .84 : .7) / (x[1] * .92 + z[1] * .4), 58 / (y[1] + z[1] * .15)) }; });
+  const set = (q, k) => { const f = fit[k]; return [(q[0] - f.x) * f.g, (q[1] - f.y) * f.g - (low ? Math.max(0, 27 - f.h * f.g / 2) : 0), (q[2] - f.z) * f.g]; };
   let i = 0; const loose = p.filter(q => !q[6]).length - beads.length, all = p.map(q => {
     if (q[6]) return [...set(q, q[6] - 1), q[3], q[4] * clamp(fit[q[6] - 1].g, .8, 1.35), q[5], q[6], 0, 0, 0, at(q[6] - 1), q];
     const j = i++; if (j < beads.length) { const o = beads[j]; return [o[0], o[1] - 37, o[2], o[3], o[4], 0, 0, 0, 0, 0, 0, Math.floor(j / each)]; }
@@ -567,7 +580,7 @@ function brush(canvas, N) {
    fine above 1 gives more and smaller dots, corner() is the place at the top that labels keep clear of, [left, bottom, right]: at the right, or at the left where the page runs from right to left. */
 function field(canvas, { scenes, parts, where, place, stream, words: text, opened, fine = 1, corner, boxed = () => 0, lifted, high: least = () => 22, first = [] }) {
   const back = document.documentElement.dir === 'rtl', small = innerWidth < 700, N = Math.round((small ? 2600 : 4200) * fine), M = Math.round(N * .2), COLS = small ? 30 : 62, ROWS = small ? 9 : 13, G = COLS * ROWS, SIGN = 26, SEATS = small ? 5 : 7, A = SIGN * SEATS + (small ? 22 : 54), BACK = G + A, ALL = BACK + N + M;
-  const ready = [], rows = []; let homes = []; const plain = k => ready[k] ||= build(scenes[k], N), made = k => homes[k]?.row ? rows[k] ||= inRow(plain(k), homes[k].row, back ? -1 : 1) : plain(k), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
+  const ready = [], rows = []; let homes = []; const plain = k => ready[k] ||= build(scenes[k], N), made = k => homes[k]?.row ? rows[k] ||= inRow(plain(k), homes[k].row, back ? -1 : 1, homes[k].low) : plain(k), signs = [], sign = k => signs[k] ||= trace(SIGNS[scenes[k]], SIGN);
   const draw = brush(canvas, ALL), rnd = seeded(5), V = new Float32Array(ALL * 7), D = new Float32Array(N), order = Array.from({ length: N }, (_, i) => i), box = canvas.parentNode;
   const put = (tag, cls) => Object.assign(document.createElement(tag), { className: cls }), words = box.insertBefore(put('div', 'words'), canvas.nextSibling), line = words.appendChild(put('p', 'said')); line.setAttribute('aria-hidden', 'true');
   const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, z: 0, r: 1, c: [0, 0, 0], late: rnd(), bend: rnd() - .5, kx: 0, ky: 0, up: 0, dim: 1 }));
@@ -581,7 +594,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   /* the labels of the parts. Pointing at one, or at its dots, lifts the part and shows its line; a press asks for more */
   const speak = k => {
     shown = k; if (!busy) prepare(); labels.forEach(l => l.el.remove()); labels = made(k).words.map((at, n) => {
-      const el = words.insertBefore(put('button', 'label'), line), { name, line: said } = parts[k][n], l = { el, at, said, w: 0 }; el.type = 'button'; el.innerHTML = '<span></span>'; el.firstChild.textContent = name; el.style.setProperty('--n', n); el.setAttribute('aria-label', `${name}. ${said}`); el.setAttribute('aria-haspopup', 'dialog');
+      const el = words.insertBefore(put('button', 'label'), line), { name, line: said } = parts[k][n], l = { el, at, said, w: 0 }; el.type = 'button'; el.innerHTML = '<span></span>'; el.firstChild.textContent = name; el.style.setProperty('--n', n); el.setAttribute('aria-label', `${name}. ${said}`); parts[k][n].to === undefined ? el.setAttribute('aria-haspopup', 'dialog') : el.classList.add('door'); el.classList.toggle('done', !!parts[k][n].done); el.classList.toggle('hint', !!parts[k][n].hint);
       el.onpointerenter = e => e.pointerType === 'mouse' && show(n + 1); el.onpointerleave = () => later(); el.onfocus = () => el.matches(':focus-visible') && show(n + 1); el.onblur = () => later(); el.onclick = e => { e.stopPropagation(); opened(n, e.detail === 0); }; l.w = el.offsetWidth; return l;
     });
   };
@@ -646,7 +659,7 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
       const nook = corner?.(), inside = y => nook && y < nook[1], right = y => !back && inside(y) ? nook[0] : spot.right || W, left = y => back && inside(y) ? nook[2] + 6 : spot.left;
       const seat = labels.map(({ at: [x, y, z, along], w }) => { const [X, Y] = project(x, y, z, along), high = clamp(Y, least(), H - 90); return { left: clamp(X - w / 2, left(high - 16), right(high - 16) - w - 6), y: high, w }; });
       /* labels that would cover each other step aside, one up and one down */
-      const by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 14; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = 29 * clamp((side + 12) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(least(), p.y - need / 2); q.y += need / 2; } }));
+      const door = labels[0]?.el.classList.contains('door'), by = seat.map((_, n) => n).sort((a, b) => seat[a].y - seat[b].y); for (let k = 0; k < 14; k++) by.forEach((a, n) => by.slice(n + 1).forEach(b => { const p = seat[a], q = seat[b], side = Math.min(p.left + p.w, q.left + q.w) - Math.max(p.left, q.left), need = (door ? 33 : 29) * clamp((side + (door ? 9 : 12)) / 10) - Math.abs(q.y - p.y); if (need > 0) { p.y = Math.max(least(), p.y - need / 2); q.y += need / 2; } }));
       labels.forEach(({ el, w }, n) => { const { left: from, y: high } = seat[n], Y = high; el.style.transform = `translate(${from}px,${high}px) translateY(-50%)`; if (n === lit - 1) { const h = line.offsetHeight, top = Y < spot.y - spot.s * 8 && high > h + 2 + least() ? high - 16 - h : high + 17; line.style.transform = `translate(${clamp(from + w / 2 - line.offsetWidth / 2, left(top), right(top) - line.offsetWidth - 6)}px,${top}px)`; } });
     }
     if (seen && !quiet) wake();
@@ -671,5 +684,5 @@ function field(canvas, { scenes, parts, where, place, stream, words: text, opene
   return { wake, refit, keep, show, later, label: n => labels[n]?.el };
 }
 
-return { field, OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } };
+return { field, gather, OBJECTS, FLOORS, SIGNS, around, seeded, mix, ball, along, travel, LOOK, colours: { NAVY, BLUE, PALE, RED, AMBER } };
 })();
